@@ -13,3 +13,9 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 sha2 = "0.10"
 zed_extension_api = "0.7.0"
+
+[workspace]
+resolver = "2"
+members = ["crates/bsv-lsp"]
+default-members = ["."]
+exclude = ["bsv-grammar", "scripts/queries"]

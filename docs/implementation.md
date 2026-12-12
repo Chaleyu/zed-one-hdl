@@ -79,7 +79,7 @@ with `zed: install dev extension` against the project checkout and Zed rebuilt t
 | `.v` association | `blink.v` reports **Verilog** in the status bar |
 | `.sv` association | `top.sv` reports **SystemVerilog** in the status bar |
 | `.bsv` association | `test.bsv` reports **Bluespec SystemVerilog** in the status bar; independent grammar highlighting is active |
-| BSV LSP | `bsv-lsp` starts from `PATH`; malformed input shows `Unexpected BSV syntax`; symbols/completion/hover/definition verified by `bsv-lsp/tests/smoke.py` |
+| BSV LSP | `bsv-lsp` starts from `PATH`; malformed input shows `Unexpected BSV syntax`; symbols/completion/hover/definition verified by `crates/bsv-lsp/tests/smoke.py` |
 | `.vhd` association | `test.vhdl` reports **VHDL** in the status bar; keywords/types are highlighted |
 | `.tcl` association | `test.tcl` reports **Tcl** in the status bar; commands and strings are highlighted |
 | `.xdc` association | `test.xdc` reports **XDC** in the status bar; Tcl commands are highlighted |

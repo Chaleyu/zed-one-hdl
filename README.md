@@ -35,13 +35,13 @@ LSP, highlighting for VHDL/Tcl/XDC, and a small verification suite.
 - Rust via `rustup`
 - The `wasm32-wasip2` target: `rustup target add wasm32-wasip2`
 - `bsv-lsp` on `PATH` for BSV diagnostics, symbols, completion, hover, and definition
-  (build it from [`bsv-lsp`](bsv-lsp); the extension reports `bsv-lsp not found in PATH`
+  (build it from [`bsv-lsp`](crates/bsv-lsp); the extension reports `bsv-lsp not found in PATH`
   if it is missing)
 
 Clone with `git clone --recurse-submodules https://github.com/Chaleyu/zed-one-verilog.git`.
 For an existing checkout, run `git submodule update --init --recursive`.
 The release script builds both the extension and the host BSV server.
-Install the server with `cargo install --locked --path bsv-lsp` and ensure Cargo's bin directory is on PATH.
+Install the server with `cargo install --locked --path crates/bsv-lsp` and ensure Cargo's bin directory is on PATH.
 Node.js and a C compiler are required for verification and the native parser.
 
 ### Build
@@ -114,14 +114,13 @@ need completion/hover. To enable an alternative server, name it explicitly:
 BSV does not use the upstream SystemVerilog grammar. The extension consumes the
 independent grammar in [`bsv-grammar`](bsv-grammar), maintained from the official BSC
 language reference rather than a copied third-party query. The companion
-[`bsv-lsp`](bsv-lsp) is a small syntax-aware server; it is not a compiler and does not
-elaborate or simulate designs. Both directories are Git submodules of this
-repository; clone with `git clone --recurse-submodules`.
+[`bsv-lsp`](crates/bsv-lsp) is a small syntax-aware server; it is not a compiler and does not
+elaborate or simulate designs. The server is a Cargo workspace member. Only the grammar remains a Git submodule.
 
 Verified in Zed 1.31.0: `.bsv` reports **Bluespec SystemVerilog**, highlighting is active,
 `bsv-lsp` starts from `PATH`, open-file symbols are returned, and a malformed buffer shows
 `Unexpected BSV syntax`. The server's completion, hover, and definition were also checked
-with a JSON-RPC smoke test (`python3 tests/smoke.py` in `bsv-lsp`).
+with a JSON-RPC smoke test (`python3 tests/smoke.py` in `crates/bsv-lsp`).
 
 The grammar is a core-coverage MVP, not a complete implementation of all 299 official BNF
 rules. Add constructs with focused examples and parser tests; see `bsv-grammar/README.md`.
@@ -219,10 +218,10 @@ Use Python 3.11+ for the query check. Missing non-BSV grammar checkouts are fetc
 node scripts/verify.mjs          # manifest, language configs, snippets, server dispatch
 python3 scripts/check-queries.py
 cargo test --locked --manifest-path bsv-grammar/Cargo.toml
-cargo test --locked --manifest-path bsv-lsp/Cargo.toml
-cargo build --locked --manifest-path bsv-lsp/Cargo.toml
-python3 bsv-lsp/tests/smoke.py
-python3 bsv-lsp/tests/benchmark.py
+cargo test --locked -p bsv-lsp
+cargo build --locked -p bsv-lsp
+python3 crates/bsv-lsp/tests/smoke.py
+python3 crates/bsv-lsp/tests/benchmark.py
 cargo test                       # host-side unit/integration tests (no network)
 cargo check --target wasm32-wasip2
 cargo build --release --target wasm32-wasip2
@@ -237,5 +236,5 @@ This project is licensed under MIT OR Apache-2.0, matching the upstream extensio
 The language server download implementations and Verilog/SystemVerilog Tree-sitter queries
 are derived from [zed-verilog-extension](https://github.com/someone13574/zed-verilog-extension).
 The BSV grammar and query are independently maintained in [`bsv-grammar`](bsv-grammar)
-(MIT); the BSV server is in [`bsv-lsp`](bsv-lsp) (MIT). The snippets are derived from
+(MIT); the BSV server is in [`bsv-lsp`](crates/bsv-lsp) (MIT). The snippets are derived from
 [one-verilog](../one-verilog) (MIT). See `COPYRIGHT` and `LICENSE-*`.

@@ -69,7 +69,8 @@ if (!manifest.includes("snippets = [\"./snippets/verilog.json\", \"./snippets/sy
 ok("cargo and manifest metadata");
 
 const git = (...args) => execFileSync("git", args, {cwd: root, encoding: "utf8"}).trim();
-for (const name of ["bsv-grammar", "bsv-lsp"]) {
+if (!existsSync(join(root, "crates/bsv-lsp/src/main.rs"))) fail("missing BSV server");
+for (const name of ["bsv-grammar"]) {
   const url = git("config", "-f", ".gitmodules", "--get", `submodule.${name}.url`);
   const revision = git("rev-parse", `HEAD:${name}`);
   if (!url.startsWith("https://github.com/") || git("-C", name, "rev-parse", "HEAD") !== revision) {
