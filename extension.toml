@@ -1,0 +1,57 @@
+id = "zen-verilog"
+name = "Zen Verilog"
+description = "Verilog, SystemVerilog, BSV, VHDL, Tcl, and XDC syntax; Verilog/SV/BSV language servers, snippets, and formatting."
+version = "0.1.0"
+schema_version = 1
+authors = ["zen-verilog contributors"]
+repository = "https://github.com/Chaleyu/zed-verilog-enhancement"
+snippets = ["./snippets/verilog.json", "./snippets/systemverilog.json"]
+
+# Verible provides full-document and range formatting, diagnostics, definitions,
+# references, and document symbols. It is enabled by default.
+[language_servers.verible]
+name = "Verible"
+languages = ["Verilog", "SystemVerilog"]
+
+# slang-server provides completion, hover, references, and diagnostics.
+# It is enabled by default alongside Verible so both feature sets are available.
+[language_servers.slang]
+name = "Slang"
+languages = ["Verilog", "SystemVerilog"]
+
+# Alternative servers are opt-in to avoid duplicate diagnostics by default.
+[language_servers.veridian]
+name = "Veridian"
+languages = ["Verilog", "SystemVerilog"]
+opt_in_languages = ["Verilog", "SystemVerilog"]
+
+[language_servers.svls]
+name = "svls"
+languages = ["Verilog", "SystemVerilog"]
+opt_in_languages = ["Verilog", "SystemVerilog"]
+
+# BSV language server (local companion binary).
+[language_servers.bsv]
+name = "BSV LSP"
+languages = ["Bluespec SystemVerilog"]
+
+[grammars.systemverilog]
+repository = "https://github.com/gmlarumbe/tree-sitter-systemverilog"
+commit = "e88937e66adc3ee7be0bfe40b7e937eafe4212bb"
+
+[grammars.bsv]
+repository = "https://github.com/Chaleyu/bsv-grammar"
+commit = "63119ab00b1204e3b578bdab08e72f6be3c3c0db"
+
+[grammars.vhdl]
+repository = "https://github.com/alemuller/tree-sitter-vhdl"
+commit = "a3b2d84990527c7f8f4ae219c332c00c33d2d8e5"
+
+[grammars.tcl]
+repository = "https://github.com/tree-sitter-grammars/tree-sitter-tcl"
+commit = "90e87ed495a04fd0bf18db4be12b7033cd7402f6"
+
+[[capabilities]]
+kind = "download_file"
+host = "github.com"
+path = ["**"]

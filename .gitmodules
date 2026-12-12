@@ -1,0 +1,6 @@
+[submodule "bsv-grammar"]
+	path = bsv-grammar
+	url = https://github.com/Chaleyu/bsv-grammar.git
+[submodule "bsv-lsp"]
+	path = bsv-lsp
+	url = https://github.com/Chaleyu/bsv-lsp.git

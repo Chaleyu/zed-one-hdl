@@ -1,0 +1,63 @@
+id,title,category,zed_mechanism,level,verdict,effort,notes
+hdlToolkit.restartLanguageServices,Restart Language Services,语言服务,Zed editor::RestartLanguageServer,L4,A,S,按服务器重启；one-verilog 按根/语言族批量重启的语义需额外编排
+hdlToolkit.showLog,Show Log,宿主/日志,Zed zed::OpenLog,L4,A,S,打开 Zed 日志，不是扩展输出通道
+hdlToolkit.validation.showReport,Show Diagnostics Report,校验,CLI 生成报告 + 编辑器/终端查看,L2,C,M,Zed 无 Problems 导出 API
+hdlToolkit.validation.createBaseline,Create Diagnostics Baseline,校验,CLI 写 baseline JSON,L2,C,M,需定义跨 LSP/CLI 的稳定诊断键
+hdlToolkit.validation.showNewDiagnostics,Show New Diagnostics,校验,CLI diff + LSP 诊断,L2,C,M,依赖 baseline 与诊断归属
+hdlToolkit.validation.runDocument,Run Validation for Active Document,校验,自定义 LSP 诊断或语言任务,L3,C,M,任务化快但无 Problems；聚合 LSP 体验更好
+hdlToolkit.validation.runAll,Run Validation for Workspace Roots,校验,CLI/自定义 LSP 批量运行,L3,C,M,多根需逐 worktree 处理
+hdlToolkit.validation.stop,Stop Validation,校验,CLI 进程管理/终端中断,L2,C,S,无全局任务取消 API
+hdlToolkit.validation.availability,Show Validation Backend Availability,校验,CLI 报告,L2,C,S,输出到终端/文件
+hdlToolkit.openWaveformPreview,Open Waveform Panel,波形,外部浏览器/系统查看器,L1,D,L,Zed 无 Webview/Panel API
+hdlToolkit.openWaveformPreviewInEditor,Open Waveform in Editor Tab,波形,外部浏览器/图片查看器,L1,D,L,无自定义编辑器 Webview
+hdlToolkit.toggleWaveformLivePreview,Toggle Waveform Live Preview,波形,文件 watcher + 外部浏览器刷新,L1,D,M,无内嵌 live 面板
+hdlToolkit.generateSvaFromWaveform,Generate SVA from Waveform,波形/SVA,CLI 生成 + 编辑器预览,L2,C,L,采样/复位/边界交互需 CLI 参数
+hdlToolkit.exportSvaFromWaveform,Export SVA from Waveform,波形/SVA,CLI 写 .sv 文件,L2,C,S,排他创建、版本校验需实现
+hdlToolkit.createSpiWaveTemplate,Create SPI Wave Template,波形,CLI 生成模板文件,L2,C,S,可复用纯生成逻辑
+hdlToolkit.waveform.showVcd,Show VCD Summary,波形/VCD,CLI 摘要输出,L2,C,S,终端/文件报告
+hdlToolkit.waveform.openVcdWaveform,Open VCD as Waveform,波形/VCD,CLI 转换 + 外部查看器,L1,C,M,VCD 解析可复用
+hdlToolkit.waveform.openFst,Open FST via fst2vcd,波形/VCD,CLI + fst2vcd + 外部查看器,L1,C,M,依赖 fst2vcd/平台工具
+hdlToolkit.refreshHierarchy,Refresh Static Hierarchy,工程/层级,CLI 重建索引并输出报告,L2,C,M,无 TreeView 可刷新
+hdlToolkit.setTop,Set Hierarchy Top,工程/层级,CLI 项目配置/Top 文件,L2,C,M,无 workspaceState；需自定义状态文件
+hdlToolkit.clearTop,Clear Hierarchy Top,工程/层级,CLI 删除 Top 配置,L2,C,S,同上
+hdlToolkit.initializeProject,Initialize Project Configuration,工程/层级,CLI 生成预览文件,L3,B,S,用户审阅后保存；不能静默覆盖
+hdlToolkit.project.exportHierarchy,Export HDL Hierarchy Documentation,工程/层级,CLI 生成 Markdown/JSON,L2,C,S,可复用层次模型
+hdlToolkit.project.showTestImpact,Show HDL Test Impact,工程/层级,CLI 反向依赖报告,L2,C,M,静态实例关系
+hdlToolkit.project.generateAffectedTestTask,Generate Affected Test Task,工程/层级,CLI 写 .zed/tasks.json,L3,B,M,任务入口替代命令面板
+hdlToolkit.project.runAffectedTest,Run Affected Testbench,工程/层级,语言任务 + CLI,L3,B,M,终端运行；结果不自动进 Problems
+hdlToolkit.generateInstantiation,Generate Instantiation,生成,自定义 LSP code action（WorkspaceEdit）或 CLI,L3,C,L,code action 是唯一编辑器内闭环路径
+hdlToolkit.copyInstantiation,Copy Instantiation,生成,CLI + 系统剪贴板命令,L2,C,M,Zed 无剪贴板 API；平台相关
+hdlToolkit.insertInstantiationPreview,Insert Instantiation Preview,生成,自定义 LSP WorkspaceEdit,L3,C,L,无 Untitled 预览/两步插入流程
+hdlToolkit.generateIpInstantiation,Generate Vivado IP Instantiation,生成,CLI 生成,L2,C,M,需 Vivado IP 元数据
+hdlToolkit.generateTestbench,Generate Testbench,生成,CLI 新建文件；或 LSP create file,L2,C,S,骨架生成可复用
+hdlToolkit.generateSimulationTask,Generate Simulation Task,生成,CLI 写 .zed/tasks.json + 语言任务,L3,B,M,Zed 任务模型原生支持
+hdlToolkit.previewConfigurationMigration,Migrate Configuration Preview,生成,CLI 读取旧配置并输出报告,L2,C,S,只读、不自动改写
+hdlToolkit.convertUcfToXdc,Convert UCF to XDC Preview,约束,CLI 生成 XDC + 报告,L2,C,M,纯转换逻辑可复用
+hdlToolkit.saveConvertedXdc,Save Converted XDC,约束,CLI 排他写文件,L2,C,S,需保留预览/源一致性校验
+hdlToolkit.vivado.openProject,Open Vivado Project,Vivado,CLI 解析 .xpr + zed 打开目录,L2,C,M,无法自动加入多根 workspace
+hdlToolkit.vivado.clearProject,Clear Vivado Project Binding,Vivado,CLI 删除绑定状态,L2,C,S,自定义状态文件
+hdlToolkit.vivado.openProjectFolder,Open Project Folder,Vivado,Zed 打开文件夹/zed CLI,L4,A,S,原生
+hdlToolkit.vivado.showProjectSummary,Show Vivado Project Summary,Vivado,CLI 输出 JSON/Markdown,L2,C,S,只读
+hdlToolkit.vivado.auditProject,Audit Vivado Project Drift,Vivado,CLI 对比 xpr 与磁盘,L2,C,M,只读
+hdlToolkit.vivado.showCompileDatabase,Show Vivado Compile Database,Vivado,CLI 输出编译数据库/filelist,L2,C,S,保留顺序/include/define
+hdlToolkit.vivado.showBlockDesigns,Show Block Design Summary,Vivado,CLI 解析 BD,L2,C,M,IP/BD 为 opaque
+hdlToolkit.vivado.runLint,Run Vivado Project Lint,Vivado,语言任务 + CLI,L3,B,M,终端输出；需 Vivado
+hdlToolkit.vivado.previewRepairTcl,Preview Vivado Repair Tcl,Vivado,CLI 生成 Tcl 预览,L2,C,M,不执行、不写工程
+hdlToolkit.showVivadoHelp,Show Vivado Help,Vivado,自定义 LSP hover/completion 或外部文档,L3,C,M,无 Help Panel/历史
+hdlToolkit.vivadoHelp.goBack,Vivado Help: Back,Vivado,无面板历史；外部浏览器后退,L0,D,S,宿主 UI 缺失
+hdlToolkit.vivadoHelp.goForward,Vivado Help: Forward,Vivado,无面板历史；外部浏览器前进,L0,D,S,宿主 UI 缺失
+hdlToolkit.vivadoHelp.toggleLanguage,Vivado Help: Toggle English / Chinese Source,Vivado,CLI/设置切换语言源,L2,C,S,面板内即时切换不可行
+hdlToolkit.pinCheck.check,Check Pin Table,引脚检查,CLI 解析/校验 pin table,L2,C,L,需 Vivado 设备数据
+hdlToolkit.pinCheck.query,Query Vivado Device Snapshot,引脚检查,CLI + Vivado batch,L2,C,M,依赖本机 Vivado
+hdlToolkit.pinCheck.prepare,Preview Pin Implementation Bundle,引脚检查,CLI 生成 bundle + 报告,L2,C,L,文件/脚本生成
+hdlToolkit.pinCheck.run,Run Pin Implementation Check,引脚检查,CLI + Vivado 运行,L2,C,L,长任务；无进度 UI
+hdlToolkit.pinCheck.savePrepared,Save Generated Pin Check Bundle,引脚检查,CLI 排他写 bundle,L2,C,S,需源一致性校验
+hdlToolkit.pinCheck.stop,Stop Pin Check,引脚检查,CLI/终端中断,L2,C,S,无全局取消 API
+hdlToolkit.refactor.previewRename,Preview Safe HDL Rename,重构,自定义 LSP rename/WorkspaceEdit,L3,C,L,Zed rename UI 非多文件预览
+hdlToolkit.refactor.previewAddPort,Preview Add HDL Port,重构,自定义 LSP code action,L3,C,L,需跨文件编辑计划
+hdlToolkit.installTools,Install Fixed Tools,工具管理,扩展下载 + CLI,L3,B,M,需 capabilities；无安装 UI
+hdlToolkit.toolStatus,Show Tool Cache Status,工具管理,CLI 报告,L2,C,S,终端/文件
+hdlToolkit.verifyTools,Verify Cached Tool,工具管理,CLI 校验哈希/版本,L2,C,S,复用安装器逻辑
+hdlToolkit.rollbackTool,Roll Back Cached Tool,工具管理,CLI 切换活动版本,L2,C,M,需版本清单
+hdlToolkit.cancelToolOperation,Cancel Tool Operation,工具管理,CLI/终端中断,L2,C,S,无全局取消 API
+hdlToolkit.doctor,Doctor,工具管理,CLI/slash command,L2,C,S,输出宿主/工具/根状态

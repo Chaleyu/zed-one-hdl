@@ -1,0 +1,11 @@
+name = "Bluespec SystemVerilog"
+grammar = "bsv"
+path_suffixes = ["bsv"]
+line_comments = ["// "]
+brackets = [
+    { start = "{", end = "}", close = true, newline = false },
+    { start = "[", end = "]", close = true, newline = false },
+    { start = "(", end = ")", close = true, newline = false },
+    { start = "\"", end = "\"", close = true, newline = false },
+    { start = "/*", end = " */", close = true, newline = false }
+]

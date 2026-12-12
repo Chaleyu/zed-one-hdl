@@ -1,0 +1,12 @@
+name = "Verilog"
+grammar = "systemverilog"
+path_suffixes = ["v", "vh", "vl"]
+brackets = [
+    { start = "{", end = "}", close = true, newline = false },
+    { start = "[", end = "]", close = true, newline = false },
+    { start = "(", end = ")", close = true, newline = false },
+    { start = "\"", end = "\"", close = true, newline = false },
+    { start = "begin", end = "end", close = true, newline = true },
+    { start = "/*", end = " */", close = true, newline = false }
+]
+line_comments = ["// "]

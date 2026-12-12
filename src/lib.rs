@@ -1,0 +1,94 @@
+use language_server::{
+    slang::Slang, svls::Svls, verible::Verible, veridian::Veridian, LanguageServer,
+};
+
+use zed::{LanguageServerId, Worktree};
+use zed_extension_api::{self as zed};
+
+pub mod language_server;
+
+struct ZenVerilogExtension {
+    verible: Verible,
+    veridian: Veridian,
+    slang: Slang,
+    svls: Svls,
+}
+
+impl ZenVerilogExtension {
+    /// Arguments shared by Verilog and SystemVerilog.
+    ///
+    /// Verible uses one language server for both languages. We keep the
+    /// upstream behavior of taking the indentation width from the
+    /// SystemVerilog language settings; a `.rules.verible_format` file can
+    /// still override the style.
+    fn verible_args(worktree: &Worktree) -> Vec<String> {
+        let mut args = vec!["--lsp_enable_hover".to_string()];
+
+        if let Ok(settings) =
+            zed::settings::LanguageSettings::for_worktree(Some("SystemVerilog"), worktree)
+        {
+            args.push("--indentation_spaces".to_string());
+            args.push(settings.tab_size.to_string());
+        }
+
+        if worktree.read_text_file(".rules.verible_lint").is_ok() {
+            args.push("--rules_config".to_string());
+            args.push(format!("{}/.rules.verible_lint", worktree.root_path()));
+        }
+
+        args
+    }
+}
+
+impl zed::Extension for ZenVerilogExtension {
+    fn new() -> Self
+    where
+        Self: Sized,
+    {
+        Self {
+            verible: Default::default(),
+            veridian: Default::default(),
+            slang: Default::default(),
+            svls: Default::default(),
+        }
+    }
+
+    fn language_server_command(
+        &mut self,
+        language_server_id: &LanguageServerId,
+        worktree: &Worktree,
+    ) -> zed::Result<zed::Command> {
+        match language_server_id.as_ref() {
+            Slang::LANGUAGE_SERVER_ID => Ok(zed::Command {
+                command: self.slang.get_binary(language_server_id, worktree)?,
+                args: Vec::new(),
+                env: Vec::new(),
+            }),
+            Veridian::LANGUAGE_SERVER_ID => Ok(zed::Command {
+                command: self.veridian.get_binary(language_server_id, worktree)?,
+                args: Vec::new(),
+                env: Vec::new(),
+            }),
+            Verible::LANGUAGE_SERVER_ID => Ok(zed::Command {
+                command: self.verible.get_binary(language_server_id, worktree)?,
+                args: Self::verible_args(worktree),
+                env: Vec::new(),
+            }),
+            Svls::LANGUAGE_SERVER_ID => Ok(zed::Command {
+                command: self.svls.get_binary(language_server_id, worktree)?,
+                args: Vec::new(),
+                env: Vec::new(),
+            }),
+            "bsv" => Ok(zed::Command {
+                command: worktree
+                    .which("bsv-lsp")
+                    .ok_or("bsv-lsp not found in PATH")?,
+                args: Vec::new(),
+                env: Vec::new(),
+            }),
+            id => Err(format!("unknown language server `{id}`")),
+        }
+    }
+}
+
+zed::register_extension!(ZenVerilogExtension);

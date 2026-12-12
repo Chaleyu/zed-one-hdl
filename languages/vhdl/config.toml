@@ -1,0 +1,8 @@
+name = "VHDL"
+grammar = "vhdl"
+path_suffixes = ["vhd", "vhdl"]
+line_comments = ["-- "]
+brackets = [
+    { start = "(", end = ")", close = true, newline = false },
+    { start = "[", end = "]", close = true, newline = false }
+]
