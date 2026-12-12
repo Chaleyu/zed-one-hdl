@@ -38,7 +38,7 @@ LSP, highlighting for VHDL/Tcl/XDC, and a small verification suite.
   (build it from [`bsv-lsp`](bsv-lsp); the extension reports `bsv-lsp not found in PATH`
   if it is missing)
 
-Clone with `git clone --recurse-submodules https://github.com/Chaleyu/zed-verilog-enhancement.git`.
+Clone with `git clone --recurse-submodules https://github.com/Chaleyu/zed-one-verilog.git`.
 For an existing checkout, run `git submodule update --init --recursive`.
 The release script builds both the extension and the host BSV server.
 Install the server with `cargo install --locked --path bsv-lsp` and ensure Cargo's bin directory is on PATH.

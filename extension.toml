@@ -4,7 +4,7 @@ description = "Verilog, SystemVerilog, BSV, VHDL, Tcl, and XDC syntax; Verilog/S
 version = "0.1.0"
 schema_version = 1
 authors = ["zen-verilog contributors"]
-repository = "https://github.com/Chaleyu/zed-verilog-enhancement"
+repository = "https://github.com/Chaleyu/zed-one-verilog"
 snippets = ["./snippets/verilog.json", "./snippets/systemverilog.json"]
 
 # Verible provides full-document and range formatting, diagnostics, definitions,
@@ -41,7 +41,7 @@ commit = "e88937e66adc3ee7be0bfe40b7e937eafe4212bb"
 
 [grammars.bsv]
 repository = "https://github.com/Chaleyu/bsv-grammar"
-commit = "63119ab00b1204e3b578bdab08e72f6be3c3c0db"
+commit = "c7d6e001e76e11daae08414d2e321d9e4169d406"
 
 [grammars.vhdl]
 repository = "https://github.com/alemuller/tree-sitter-vhdl"
