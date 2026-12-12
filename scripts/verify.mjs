@@ -9,7 +9,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const fail = (message) => { console.error(`FAIL: ${message}`); process.exitCode = 1; };
 const ok = (message) => console.log(`ok  ${message}`);
 
-const manifest = read("extension.toml");
+const manifest = read("extension.toml").replaceAll("\r\n", "\n");
 const cargo = read("Cargo.toml");
 const lib = read("src/lib.rs");
 
@@ -70,17 +70,14 @@ ok("cargo and manifest metadata");
 
 const git = (...args) => execFileSync("git", args, {cwd: root, encoding: "utf8"}).trim();
 if (!existsSync(join(root, "crates/bsv-lsp/src/main.rs"))) fail("missing BSV server");
-for (const name of ["bsv-grammar"]) {
-  const url = git("config", "-f", ".gitmodules", "--get", `submodule.${name}.url`);
-  const revision = git("rev-parse", `HEAD:${name}`);
-  if (!url.startsWith("https://github.com/") || git("-C", name, "rev-parse", "HEAD") !== revision) {
-    fail(`check submodule URL and pinned checkout for ${name}`);
-  }
-  if (name === "bsv-grammar") {
-    const block = manifest.split("[grammars.bsv]")[1]?.split("\n\n")[0] ?? "";
-    if (!block.includes(`repository = "${url.replace(/\.git$/, "")}"`) ||
-        !block.includes(`commit = "${revision}"`)) fail("BSV grammar pin differs from submodule");
-  }
+const grammar = manifest.split("[grammars.bsv]")[1]?.split("\n\n")[0] ?? "";
+const pin = grammar.match(/^commit = "([a-f0-9]{40})"$/m)?.[1];
+const folder = "crates/bsv-grammar";
+if (!pin || !grammar.includes(`path = "${folder}"`) ||
+    !grammar.includes('repository = "https://github.com/Chaleyu/zed-one-verilog"')) {
+  fail("BSV grammar must point to a pinned commit in this workspace");
+} else if (git("diff", "--name-only", pin, "--", folder + "/src", folder + "/grammar.js")) {
+  fail("BSV grammar changed. Commit the parser and update the grammar pin in extension.toml.");
 }
 if (!manifest.includes("[language_servers.bsv]") || !lib.includes('.which("bsv-lsp")')) fail("BSV server dispatch");
 

@@ -16,6 +16,6 @@ zed_extension_api = "0.7.0"
 
 [workspace]
 resolver = "2"
-members = ["crates/bsv-lsp"]
+members = ["crates/bsv-lsp", "crates/bsv-grammar"]
 default-members = ["."]
-exclude = ["bsv-grammar", "scripts/queries"]
+exclude = ["scripts/queries"]

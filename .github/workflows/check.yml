@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -23,9 +23,7 @@ jobs:
           node-version: '22'
       - run: rustup target add wasm32-wasip2
       - run: node scripts/verify.mjs
-      - run: cargo test --locked
-      - run: cargo test --locked --manifest-path bsv-grammar/Cargo.toml
-      - run: cargo test --locked -p bsv-lsp
+      - run: cargo test --workspace --locked
       - run: cargo build --locked -p bsv-lsp
       - run: python crates/bsv-lsp/tests/smoke.py
       - run: python scripts/check-queries.py

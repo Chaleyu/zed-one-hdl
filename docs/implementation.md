@@ -12,7 +12,7 @@ Baseline: [`someone13574/zed-verilog-extension`](https://github.com/someone13574
 | Default servers | all four declared; upstream README says slang only | `verible` + `slang` default; `veridian`/`svls` opt-in |
 | Verible args | indentation + optional lint rules | adds `--lsp_enable_hover`; only passes `--rules_config` when `.rules.verible_lint` exists |
 | Downloads | tar/zip extraction only | sets executable bit on Unix after download |
-| Grammars | one SystemVerilog grammar | systemverilog, independent bsv (`Chaleyu/bsv-grammar`), vhdl (`alemuller/tree-sitter-vhdl`), tcl (`tree-sitter/tree-sitter-tcl`) |
+| Grammars | one SystemVerilog grammar | systemverilog, independent bsv (`crates/bsv-grammar`), vhdl (`alemuller/tree-sitter-vhdl`), tcl (`tree-sitter/tree-sitter-tcl`) |
 | Tests | network release-asset tests | host-side manifest/language/snippet/path tests; `scripts/verify.mjs` for local checks |
 
 ChipSel is a Chisel/Scala dialect, not a separate file extension. Its source files are
@@ -55,9 +55,9 @@ The extension cannot contribute this setting; Zed language settings are user-own
   file and restart Zed. `rust-toolchain.toml` pins the channel and the `wasm32-wasip2` target.
 - Snippets, grammar outline, diagnostics, completion, and hover were verified in Zed 1.31.0. Formatting still requires the user to select `"formatter": "language_server"`; that host path has not yet been exercised.
 - VHDL, Tcl, and XDC are highlighting-only. No snippets, language server, or formatter is registered for them.
-- BSV uses the independent `bsv-grammar` (MIT) plus `bsv-lsp` (MIT). The manifest pins the grammar submodule revision.
+- BSV uses the independent `bsv-grammar` (MIT) plus `bsv-lsp` (MIT). Both packages are workspace members. The manifest pins a commit of this repository with `path = "crates/bsv-grammar"`.
 - `bsv-lsp` is a syntax-aware companion, not a compiler: diagnostics are syntax-only; definition lookup is name-based across open documents; rename/references/formatting are not implemented.
-- BSV grammar coverage is a core MVP, not all 299 official BNF rules; see `bsv-grammar/README.md`.
+- BSV grammar coverage is a core MVP, not all 299 official BNF rules; see `crates/bsv-grammar/README.md`.
 
 ## Verification
 

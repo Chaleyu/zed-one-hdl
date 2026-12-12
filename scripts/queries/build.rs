@@ -1,7 +1,7 @@
 fn main() {
     for grammar in ["bsv", "systemverilog", "tcl", "vhdl"] {
         let base = if grammar == "bsv" {
-            "../../bsv-grammar/src".to_owned()
+            "../../crates/bsv-grammar/src".to_owned()
         } else {
             format!("../../grammars/{grammar}/src")
         };

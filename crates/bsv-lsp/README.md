@@ -1,7 +1,7 @@
 # bsv-lsp
 
 A small Language Server Protocol implementation for Bluespec SystemVerilog,
-built on `tree-sitter-bsv` from the `bsv-grammar/` directory inside the
+built on `tree-sitter-bsv` from the `crates/bsv-grammar/` directory inside the
 zen-verilog project.
 
 It is the companion server for the zen-verilog Zed extension. It is intentionally

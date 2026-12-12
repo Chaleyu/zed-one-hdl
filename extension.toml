@@ -40,8 +40,9 @@ repository = "https://github.com/gmlarumbe/tree-sitter-systemverilog"
 commit = "e88937e66adc3ee7be0bfe40b7e937eafe4212bb"
 
 [grammars.bsv]
-repository = "https://github.com/Chaleyu/bsv-grammar"
-commit = "c7d6e001e76e11daae08414d2e321d9e4169d406"
+repository = "https://github.com/Chaleyu/zed-one-verilog"
+commit = "e578fffdda702047bc3e61a6b90be76da5fe151c"
+path = "crates/bsv-grammar"
 
 [grammars.vhdl]
 repository = "https://github.com/alemuller/tree-sitter-vhdl"
