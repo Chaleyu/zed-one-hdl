@@ -2,22 +2,12 @@ use super::LanguageServer;
 use zed_extension_api::{self as zed};
 
 #[derive(Default)]
-pub struct Verible {
-    cached_binary: Option<String>,
-}
+pub struct Verible;
 
 impl LanguageServer for Verible {
     const LANGUAGE_SERVER_ID: &'static str = "verible";
     const DOWNLOAD_REPO: &'static str = "chipsalliance/verible";
     const DOWNLOAD_TAG: &'static str = "v0.0-4080-ga0a8d8eb";
-
-    fn get_cached_binary(&self) -> Option<String> {
-        self.cached_binary.clone()
-    }
-
-    fn set_cached_binary(&mut self, cached_bin: Option<String>) {
-        self.cached_binary = cached_bin;
-    }
 
     fn binary_name(os: zed::Os) -> String {
         match os {

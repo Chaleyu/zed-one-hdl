@@ -11,4 +11,5 @@ name = "zen_verilog"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+sha2 = "0.10"
 zed_extension_api = "0.7.0"

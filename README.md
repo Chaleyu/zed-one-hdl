@@ -184,7 +184,11 @@ Language servers can be configured with Zed's standard `lsp` settings. For examp
 ```
 
 If `binary.path` is set, Zed uses that executable and skips the extension download.
-Otherwise the extension checks `PATH`, its cache, and then GitHub releases.
+Otherwise the extension checks the current worktree's `PATH`, its versioned cache, and then GitHub releases.
+The extension verifies the SHA-256 of each managed executable after extraction and before cache reuse.
+User-installed binaries are outside this check. When updating a release, verify the archive against the
+GitHub release digest, then record the extracted executable's SHA-256 alongside the asset name in
+`src/language_server/executables.sha256`.
 
 ## Scope
 

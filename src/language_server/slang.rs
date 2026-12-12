@@ -2,22 +2,12 @@ use super::LanguageServer;
 use zed_extension_api::{self as zed};
 
 #[derive(Default)]
-pub struct Slang {
-    cached_binary: Option<String>,
-}
+pub struct Slang;
 
 impl LanguageServer for Slang {
     const LANGUAGE_SERVER_ID: &'static str = "slang";
     const DOWNLOAD_REPO: &'static str = "hudson-trading/slang-server";
     const DOWNLOAD_TAG: &'static str = "v0.2.9";
-
-    fn get_cached_binary(&self) -> Option<String> {
-        self.cached_binary.clone()
-    }
-
-    fn set_cached_binary(&mut self, cached_bin: Option<String>) {
-        self.cached_binary = cached_bin;
-    }
 
     fn binary_name(os: zed_extension_api::Os) -> String {
         match os {

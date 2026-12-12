@@ -2,22 +2,12 @@ use super::LanguageServer;
 use zed_extension_api::{self as zed};
 
 #[derive(Default)]
-pub struct Svls {
-    cached_binary: Option<String>,
-}
+pub struct Svls;
 
 impl LanguageServer for Svls {
     const LANGUAGE_SERVER_ID: &'static str = "svls";
     const DOWNLOAD_REPO: &'static str = "dalance/svls";
     const DOWNLOAD_TAG: &'static str = "v0.2.14";
-
-    fn get_cached_binary(&self) -> Option<String> {
-        self.cached_binary.clone()
-    }
-
-    fn set_cached_binary(&mut self, cached_bin: Option<String>) {
-        self.cached_binary = cached_bin;
-    }
 
     fn binary_name(os: zed_extension_api::Os) -> String {
         match os {

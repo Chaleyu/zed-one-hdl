@@ -2,22 +2,12 @@ use super::LanguageServer;
 use zed_extension_api::{self as zed};
 
 #[derive(Default)]
-pub struct Veridian {
-    cached_binary: Option<String>,
-}
+pub struct Veridian;
 
 impl LanguageServer for Veridian {
     const LANGUAGE_SERVER_ID: &'static str = "veridian";
     const DOWNLOAD_REPO: &'static str = "someone13574/zed-verilog-extension";
     const DOWNLOAD_TAG: &'static str = "v0.0.19";
-
-    fn get_cached_binary(&self) -> Option<String> {
-        self.cached_binary.clone()
-    }
-
-    fn set_cached_binary(&mut self, cached_bin: Option<String>) {
-        self.cached_binary = cached_bin;
-    }
 
     fn binary_name(os: zed_extension_api::Os) -> String {
         match os {
