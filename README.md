@@ -208,8 +208,17 @@ capability analysis:
 
 ## Development checks
 
+Use Python 3.11+ for the query check. Missing non-BSV grammar checkouts are fetched at the pinned revisions.
+
+
 ```sh
 node scripts/verify.mjs          # manifest, language configs, snippets, server dispatch
+python3 scripts/check-queries.py
+cargo test --locked --manifest-path bsv-grammar/Cargo.toml
+cargo test --locked --manifest-path bsv-lsp/Cargo.toml
+cargo build --locked --manifest-path bsv-lsp/Cargo.toml
+python3 bsv-lsp/tests/smoke.py
+python3 bsv-lsp/tests/benchmark.py
 cargo test                       # host-side unit/integration tests (no network)
 cargo check --target wasm32-wasip2
 cargo build --release --target wasm32-wasip2

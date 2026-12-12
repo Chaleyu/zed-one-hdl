@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,6 +67,21 @@ if (!cargo.includes('name = "zen_verilog"')) fail("Cargo library name");
 if (!manifest.includes("[[capabilities]]")) fail("download capability missing");
 if (!manifest.includes("snippets = [\"./snippets/verilog.json\", \"./snippets/systemverilog.json\"]")) fail("snippets manifest entry");
 ok("cargo and manifest metadata");
+
+const git = (...args) => execFileSync("git", args, {cwd: root, encoding: "utf8"}).trim();
+for (const name of ["bsv-grammar", "bsv-lsp"]) {
+  const url = git("config", "-f", ".gitmodules", "--get", `submodule.${name}.url`);
+  const revision = git("rev-parse", `HEAD:${name}`);
+  if (!url.startsWith("https://github.com/") || git("-C", name, "rev-parse", "HEAD") !== revision) {
+    fail(`check submodule URL and pinned checkout for ${name}`);
+  }
+  if (name === "bsv-grammar") {
+    const block = manifest.split("[grammars.bsv]")[1]?.split("\n\n")[0] ?? "";
+    if (!block.includes(`repository = "${url.replace(/\.git$/, "")}"`) ||
+        !block.includes(`commit = "${revision}"`)) fail("BSV grammar pin differs from submodule");
+  }
+}
+if (!manifest.includes("[language_servers.bsv]") || !lib.includes('.which("bsv-lsp")')) fail("BSV server dispatch");
 
 if (process.exitCode) {
   console.error("verification failed");
