@@ -269,10 +269,11 @@ verified there. Existing single-file connection actions are unchanged.
 
 ## BSV grammar and LSP
 
-BSV uses an independent Tree-sitter grammar in [`bsv-grammar`](core/crates/bsv-grammar), maintained from the official BSC
-language reference rather than a copied third-party query. The companion
-[`bsv-lsp`](core/crates/one-hdl-lsp) is a small syntax-aware server; it is not a compiler and does not
-elaborate or simulate designs. Both BSV packages live under `crates/`.
+Zed loads [tree-sitter-bsv](core/grammars/tree-sitter-bsv) directly from the
+pinned One HDL Core revision. The grammar follows the official BSC language
+reference. [hdl-bsv](core/crates/hdl-bsv) provides shared symbols, completions,
+hover and definition lookup for [bsv-lsp and one-hdl-lsp](core/crates/one-hdl-lsp).
+Use BSC for compilation and simulation.
 
 Verified in Zed 1.31.0: `.bsv` reports **Bluespec SystemVerilog**, highlighting is active,
 `bsv-lsp` starts from `PATH`, open-file symbols are returned, and a malformed buffer shows
@@ -280,7 +281,7 @@ Verified in Zed 1.31.0: `.bsv` reports **Bluespec SystemVerilog**, highlighting 
 with a JSON-RPC smoke test (`python3 tests/smoke.py` in `core/crates/one-hdl-lsp`).
 
 The grammar is a core-coverage MVP, not a complete implementation of all 299 official BNF
-rules. Add constructs with focused examples and parser tests; see `core/crates/bsv-grammar/README.md`.
+rules. Add constructs with focused examples and parser tests; see `core/grammars/tree-sitter-bsv/README.md`.
 ## Formatting
 
 Verible LS advertises both `textDocument/formatting` and `textDocument/rangeFormatting`,
@@ -443,6 +444,7 @@ contributors for the Verilog and SystemVerilog snippets (MIT).
 ## License
 
 One HDL is available under the [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE)
-license unless otherwise noted. The [BSV grammar](core/crates/bsv-grammar),
+license unless otherwise noted. The [BSV grammar](core/grammars/tree-sitter-bsv),
+[BSV analysis library](core/crates/hdl-bsv),
 [HDL core](core/crates/hdl-core), and [language server package](core/crates/one-hdl-lsp) use the MIT
 license. See [COPYRIGHT](COPYRIGHT) and [NOTICE.md](NOTICE.md) for attribution details.

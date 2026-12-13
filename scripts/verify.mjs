@@ -86,7 +86,10 @@ if (!existsSync(join(root, "core/crates/one-hdl-lsp/src/main.rs"))) fail("initia
 const grammar = manifest.split("[grammars.bsv]")[1]?.split("\n\n")[0] ?? "";
 if (!read("core/Cargo.toml").includes('version = "' + version + '"')) fail("Core version mismatch");
 const pin = git("-C", "core", "rev-parse", "HEAD");
-if (!grammar.includes(`commit = "${pin}"`) || !grammar.includes('path = "crates/bsv-grammar"') ||
+for (const path of ["grammars/tree-sitter-bsv/src/parser.c", "crates/hdl-bsv/Cargo.toml"]) {
+  if (!existsSync(join(root, "core", path))) fail("missing shared BSV component: " + path);
+}
+if (!grammar.includes(`commit = "${pin}"`) || !grammar.includes('path = "grammars/tree-sitter-bsv"') ||
     !grammar.includes('repository = "https://github.com/Chaleyu/one-hdl-core"')) {
   fail("BSV grammar must use the shared core revision");
 }

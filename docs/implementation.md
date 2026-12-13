@@ -7,12 +7,12 @@ Baseline: [`someone13574/zed-verilog-extension`](https://github.com/someone13574
 | Area | Upstream | one-hdl |
 |---|---|---|
 | Language IDs | `SystemVerilog` handled `.v`, `.vh`, `.sv`, `.svh` | `Verilog` handles `.v/.vh/.vl`; `SystemVerilog` handles `.sv/.svh`; `Bluespec SystemVerilog` handles `.bsv`; `VHDL` handles `.vhd/.vhdl`; `Tcl` handles `.tcl`; `XDC` handles `.xdc` |
-| Queries | `languages/systemverilog` only | `languages/verilog` has its own copies of highlights/brackets/indents/outline/injections; `languages/bsv` uses the independent bsv-grammar query; `languages/vhdl`, `languages/tcl`, `languages/xdc` add highlighting and brackets |
+| Queries | `languages/systemverilog` only | `languages/verilog` has its own copies of highlights/brackets/indents/outline/injections; `languages/bsv` uses the independent tree-sitter-bsv query; `languages/vhdl`, `languages/tcl`, `languages/xdc` add highlighting and brackets |
 | Snippets | none | 14 Verilog + 14 SystemVerilog + 10 Chisel snippets for Scala, registered in `extension.toml` |
 | Default servers | all four declared; upstream README says slang only | `one-hdl` + `verible` + `slang` default; `veridian`/`svls` opt-in |
 | Verible args | indentation + optional lint rules | adds `--lsp_enable_hover`; only passes `--rules_config` when `.rules.verible_lint` exists |
 | Downloads | tar/zip extraction only | sets executable bit on Unix after download |
-| Grammars | one SystemVerilog grammar | systemverilog, independent bsv (`core/crates/bsv-grammar`), vhdl (`alemuller/tree-sitter-vhdl`), tcl (`tree-sitter/tree-sitter-tcl`) |
+| Grammars | one SystemVerilog grammar | systemverilog, independent bsv (`core/grammars/tree-sitter-bsv`), vhdl (`alemuller/tree-sitter-vhdl`), tcl (`tree-sitter/tree-sitter-tcl`) |
 | Tests | network release-asset tests | host-side manifest/language/snippet/path tests; `scripts/verify.mjs` for local checks |
 
 For Chisel and ChipSel projects, the Scala extension owns Scala file associations
@@ -56,9 +56,9 @@ The extension cannot contribute this setting; Zed language settings are user-own
   file and restart Zed. `rust-toolchain.toml` pins the channel and the `wasm32-wasip2` target.
 - Snippets, grammar outline, diagnostics, completion, and hover were verified in Zed 1.31.0. Formatting still requires the user to select `"formatter": "language_server"`; that host path has not yet been exercised.
 - VHDL, Tcl, and XDC are highlighting-only. No snippets, language server, or formatter is registered for them.
-- BSV uses the independent `bsv-grammar` (MIT) plus `bsv-lsp` (MIT). Both packages are shared core workspace members. The manifest pins the core submodule commit with `path = "crates/bsv-grammar"`.
+- Zed loads `tree-sitter-bsv` directly. Both native servers share the `hdl-bsv` analysis library, which depends on the same grammar in Core (MIT). The manifest pins the core submodule commit with `path = "grammars/tree-sitter-bsv"`.
 - `bsv-lsp` is a syntax-aware companion, not a compiler: diagnostics are syntax-only; definition lookup is name-based across open documents; rename/references/formatting are not implemented.
-- BSV grammar coverage is a core MVP, not all 299 official BNF rules; see `core/crates/bsv-grammar/README.md`.
+- BSV grammar coverage is a core MVP, not all 299 official BNF rules; see `core/grammars/tree-sitter-bsv/README.md`.
 
 ## Verification
 
