@@ -15,11 +15,75 @@ Baseline: [`someone13574/zed-verilog-extension`](https://github.com/someone13574
 | Grammars | one SystemVerilog grammar | systemverilog, independent bsv (`core/grammars/tree-sitter-bsv`), vhdl (`alemuller/tree-sitter-vhdl`), tcl (`tree-sitter/tree-sitter-tcl`) |
 | Tests | network release-asset tests | host-side manifest/language/snippet/path tests; `scripts/verify.mjs` for local checks |
 
-For Chisel and ChipSel projects, the Scala extension owns Scala file associations
-and Metals. One HDL contributes only `snippets/scala.json` to Scala buffers.
+For Chisel and SpinalHDL projects, the Scala extension owns Scala file associations
+and Metals. One HDL contributes snippets and an opt-in Scala adapter on
+the existing `one-hdl` server. Standard symbols, module references, definition,
+hover and completion share its index. Go to Implementation uses the server's
+verified build record for Scala ↔ RTL. See the [setup and example](../README.md#chisel-and-spinalhdl-navigation).
 The local [counter example](../demo/chisel/Counter.scala) and [Zed tasks](../.zed/tasks.json)
 exercise the Chisel-to-SystemVerilog workflow. Run `node scripts/check-chisel.mjs`
 with Scala CLI to compile the default snippet expansions.
+
+## M10 desktop verification
+
+On 2026-12-13, Zed 1.32.0 on macOS arm64 ran the local WASM extension,
+Scala 0.2.5, Metals 1.6.9 and the server built from Core `8fb55d6`.
+The submodule and BSV grammar now both pin `a7ba293` for the regeneration test. The test used local grammar
+artifacts. A fresh grammar download requires publishing the Core commit.
+
+To repeat, copy each of `core/fixtures/spinalhdl` and `core/fixtures/chisel`
+to its own workspace. In the first root run
+`one-hdl-lsp --source-map Top.v Counter.scala Top.scala > .onehdl-map.json`.
+In the second run
+`one-hdl-lsp --source-map Counter.sv Counter.scala > .onehdl-map.json`.
+Use the [Scala settings](../README.md#chisel-and-spinalhdl-navigation)
+and keep One HDL enabled for both RTL languages.
+
+- Go to Implementation twice took `Counter.scala:13` to `Top.v:51` and back
+  in SpinalHDL. In Chisel it took `Counter.scala:19` to `Counter.sv:11` and back.
+- Chisel line 15 returned RTL lines 7 and 10. Zed landed on 10. The reverse
+  request returned Scala lines 15 and 17 and landed on 17. RTL line 7 led
+  back to Scala line 15. The editor controls which destination becomes active.
+- For `object Ordinary { val msg: String = "scala" }`, Metals returned the
+  type of `msg` on hover and One HDL returned no hover or diagnostics.
+  Initial navigation can wait for the Metals presentation compiler.
+
+### Choosing between two outputs
+
+In a temporary copy of the SpinalHDL fixture, duplicate `Top.v` as
+`Other.sv` to simulate two generated files. Record both groups with
+`one-hdl-lsp --source-map Top.v Counter.scala Top.scala Other.sv Counter.scala > .onehdl-map.json`.
+From `Counter.scala:13`, Go to Implementation opened a multibuffer.
+With the macOS keymap we switched to `Top.v` using ⌘↓, and on the second
+run switched back to `Other.sv` using ⌘↑. Open Excerpts (⌥Enter) opened
+each selected file. Both requests from line 51 returned to Scala line 13.
+Moving to an excerpt can put the caret on a context line. In this fixture
+line 49 had no mapping, so we moved to the assignment on line 51.
+
+### Importing an sbt workspace
+
+The macOS test used sbt 1.10.11, Scala 2.13.18 and JDK 17 with two
+subprojects (Chisel 7.17.0 and SpinalHDL 1.15.1). Metals ran
+`sbt bloopInstall`, connected to Bloop 2.1.2, indexed the workspace and
+compiled both targets. The first start retried while dependencies were
+downloading. Metals reported indexing warnings for the SpinalHDL dependency
+source `Data.scala`. Hover resolved both `Component` and `Module`.
+
+The earlier multi-target test used copied RTL with qualified paths.
+For the separate regeneration test, run
+`sbt compile 'chisel/runMain Generate' 'spinalhdl/runMain demo.Generate'`
+in the two-project fixture. Record the three outputs using the
+[Core build example](../core/README.md#scala-hardware-in-vs-code-and-zed).
+Keep the original comments. Each project contains both `Top.scala` and
+`Counter.scala`. With One HDL in an isolated Zed profile, Go to
+Implementation completed these round trips (one-based lines):
+
+| Project | Scala | Generated RTL | Return |
+| --- | --- | --- | --- |
+| Chisel | Counter.scala 17 | Counter.sv 57 | Lines 15 and 17 offered, caret on 17 |
+| Chisel | Top.scala 6 | Top.sv 5 | Top.scala 6 |
+| SpinalHDL | Counter.scala 13 | Top.v 51 | Counter.scala 13 |
+| SpinalHDL | Top.scala 14 | Top.v 30 | Top.scala 14 |
 
 ## Why Verible and slang are both enabled
 
@@ -80,7 +144,7 @@ with `zed: install dev extension` against the project checkout and Zed rebuilt t
 | `.v` association | `blink.v` reports **Verilog** in the status bar |
 | `.sv` association | `top.sv` reports **SystemVerilog** in the status bar |
 | `.bsv` association | `test.bsv` reports **Bluespec SystemVerilog** in the status bar; independent grammar highlighting is active |
-| BSV LSP | `bsv-lsp` starts from `PATH`; malformed input shows `Unexpected BSV syntax`; symbols/completion/hover/definition verified by `core/crates/one-hdl-lsp/tests/smoke.py` |
+| BSV LSP | `bsv-lsp` starts from `PATH`; malformed input shows `Unexpected BSV syntax`; symbols/completion/hover/definition verified by `cargo xtask check` (LSP `tests/smoke.py`) |
 | `.vhd` association | `test.vhdl` reports **VHDL** in the status bar; keywords/types are highlighted |
 | `.tcl` association | `test.tcl` reports **Tcl** in the status bar; commands and strings are highlighted |
 | `.xdc` association | `test.xdc` reports **XDC** in the status bar; Tcl commands are highlighted |

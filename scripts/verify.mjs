@@ -82,7 +82,7 @@ if (!manifest.includes("[[capabilities]]")) fail("download capability missing");
 ok("cargo and manifest metadata");
 
 const git = (...args) => execFileSync("git", args, {cwd: root, encoding: "utf8"}).trim();
-if (!existsSync(join(root, "core/crates/one-hdl-lsp/src/main.rs"))) fail("initialize the core submodule");
+if (!existsSync(join(root, "core/crates/hdl-lsp/src/main.rs"))) fail("initialize the core submodule");
 const grammar = manifest.split("[grammars.bsv]")[1]?.split("\n\n")[0] ?? "";
 if (!read("core/Cargo.toml").includes('version = "' + version + '"')) fail("Core version mismatch");
 const pin = git("-C", "core", "rev-parse", "HEAD");
@@ -94,7 +94,11 @@ if (!grammar.includes(`commit = "${pin}"`) || !grammar.includes('path = "grammar
   fail("BSV grammar must use the shared core revision");
 }
 const structural = manifest.split("[language_servers.one-hdl]")[1]?.split("\n\n")[0];
-if (!structural || structural.includes("opt_in_languages")) fail("shared HDL server must be enabled");
+if (!structural?.includes('opt_in_languages = ["Scala"]'))
+  fail("only Scala should require explicit opt-in on the shared HDL server");
+if (!structural?.includes('"Scala"') || !structural.includes('"Verilog"') || !structural.includes('"SystemVerilog"'))
+  fail("Scala and generated RTL must share the One HDL server");
+if (manifest.includes("[grammars.scala]")) fail("Keep the Scala grammar with the Scala extension");
 if (!manifest.includes("[language_servers.bsv]") || !lib.includes('.which("bsv-lsp")')) fail("BSV server dispatch");
 
 if (!lib.includes('.which("one-hdl-lsp")')) fail("One HDL server dispatch");

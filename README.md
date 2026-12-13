@@ -195,7 +195,7 @@ action fills only the empty parentheses.
 [hdl-core](core/crates/hdl-core) owns incremental parsing, UTF-16 positions, diagnostics
 and per-language indexes. [hdl-verilog](core/crates/hdl-verilog) extracts module structure
 with tree-sitter-systemverilog 0.3.1, matching the Zed grammar revision.
-The two binaries share [the LSP backend](core/crates/one-hdl-lsp/src/lib.rs).
+The two binaries share the [hdl-lsp backend](core/crates/hdl-lsp) in the pinned Core submodule.
 The unified binary also accepts BSV documents. The extension retains the existing
 `bsv-lsp` entry point for BSV.
 
@@ -272,13 +272,13 @@ verified there. Existing single-file connection actions are unchanged.
 Zed loads [tree-sitter-bsv](core/grammars/tree-sitter-bsv) directly from the
 pinned One HDL Core revision. The grammar follows the official BSC language
 reference. [hdl-bsv](core/crates/hdl-bsv) provides shared symbols, completions,
-hover and definition lookup for [bsv-lsp and one-hdl-lsp](core/crates/one-hdl-lsp).
+hover and definition lookup for `bsv-lsp` and `one-hdl-lsp`.
 Use BSC for compilation and simulation.
 
 Verified in Zed 1.31.0: `.bsv` reports **Bluespec SystemVerilog**, highlighting is active,
 `bsv-lsp` starts from `PATH`, open-file symbols are returned, and a malformed buffer shows
 `Unexpected BSV syntax`. The server's completion, hover, and definition were also checked
-with a JSON-RPC smoke test (`python3 tests/smoke.py` in `core/crates/one-hdl-lsp`).
+with a JSON-RPC smoke test (`tests/smoke.py` in the LSP package).
 
 The grammar is a core-coverage MVP, not a complete implementation of all 299 official BNF
 rules. Add constructs with focused examples and parser tests; see `core/grammars/tree-sitter-bsv/README.md`.
@@ -318,11 +318,66 @@ The extension registers three snippet files in `extension.toml`.
 Zed uses the first prefix when a snippet defines multiple prefixes. Snippets are triggered
 through the normal completion menu; no custom command is required.
 
+## Chisel and SpinalHDL navigation
+
+Install the Scala extension for syntax and Metals. Build the server with
+`cargo build --locked --release --manifest-path core/Cargo.toml --bin one-hdl-lsp`.
+Check that `core/target/release/one-hdl-lsp --capabilities` reports
+`OneHDLEditorMap` version 1. Older 1.0.0 binaries may treat Scala as
+Bluespec. Scala support stays opt-in. In a trusted project, replace the
+path below with the absolute path to the new binary in your Zed settings.
+
+```json
+{
+  "lsp": {
+    "one-hdl": { "binary": { "path": "/absolute/path/to/one-hdl-lsp" } }
+  },
+  "languages": {
+    "Scala": { "language_servers": ["one-hdl", "metals", "..."] }
+  }
+}
+```
+
+Keep `one-hdl` enabled for Verilog and SystemVerilog too. Use project
+symbols, hover, Go to Definition, Find References and completion at
+`child.io.` for hardware navigation. Metals continues to handle general
+Scala analysis. Remove `one-hdl` from the Scala list before reverting to an
+older server.
+
+For **Go to Implementation** in either direction, record the Scala inputs
+and generated output immediately after a successful build from the project
+root. Chisel needs CIRCT source comments. SpinalHDL needs
+`SpinalConfig().withLineComment`. For example, after the Chisel demo task
+run the following from this repository.
+
+```sh
+one-hdl-lsp --source-map target/chisel/Counter.sv demo/chisel/Counter.scala > .onehdl-map.json.tmp &&
+  mv .onehdl-map.json.tmp .onehdl-map.json
+```
+
+For SpinalHDL the arguments might be `rtl/Top.v Counter.scala Top.scala`.
+Pass additional groups in the same invocation to retain other outputs.
+List all Scala inputs for each output, including each split CIRCT file.
+SpinalHDL's `// @ Counter.scala l13` resolves within that output's verified
+inputs even if another sbt subproject has its own `Counter.scala`.
+Repeated records for the same output share one input set. If two inputs
+still match, the generator must provide a more specific path.
+Use **Go to Implementation** on a mapped Scala assignment or the annotated
+RTL line. Hash mismatches, missing comments or ambiguous paths suppress
+the jump. Refresh the record only after regenerating the RTL.
+
+When a line maps to more than one file, Zed shows the matches in a
+[multibuffer](https://zed.dev/docs/multibuffers). On macOS, use **⌘↓** or
+**⌘↑** to move between excerpts. Place the cursor on the highlighted
+assignment, then press **⌥Enter** (Open Excerpts) to open that file.
+Go to Implementation there takes you back to Scala. A single excerpt
+can contain several nearby matches in the same file.
+
 ## Chisel and ChipSel
 
 Use the [Scala extension](https://github.com/scalameta/metals-zed) for Scala syntax
 and Metals. One HDL adds snippets to [Scala buffers](https://zed.dev/docs/extensions/snippets)
-without registering a Scala grammar, file suffix or language server. These snippets
+without registering a Scala grammar or file suffix. These snippets
 insert Chisel 7 code in any Scala buffer. For ChipSel projects, use them only where
 the Chisel API is available.
 
@@ -417,17 +472,9 @@ Use Python 3.11+ for the query check. Missing non-BSV grammar checkouts are fetc
 
 
 ```sh
-node scripts/verify.mjs          # manifest, language configs, snippets, server dispatch
-python3 scripts/check-queries.py
-cargo test --locked --workspace
-cargo build --manifest-path core/Cargo.toml --locked --bins
-python3 core/crates/one-hdl-lsp/tests/smoke.py
-python3 core/crates/one-hdl-lsp/tests/hdl_smoke.py
-python3 core/crates/one-hdl-lsp/tests/project_smoke.py
-python3 core/crates/one-hdl-lsp/tests/structure_smoke.py
-python3 core/crates/one-hdl-lsp/tests/benchmark.py
-cargo check --target wasm32-wasip2
-cargo build --release --target wasm32-wasip2
+cargo xtask check      # manifest, Rust tests, Core LSP smoke tests and WASM build
+cargo xtask queries
+cargo xtask bench
 ```
 
 The tests do not download language-server releases. `tests/manifest.rs` checks the
@@ -446,5 +493,5 @@ contributors for the Verilog and SystemVerilog snippets (MIT).
 One HDL is available under the [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE)
 license unless otherwise noted. The [BSV grammar](core/grammars/tree-sitter-bsv),
 [BSV analysis library](core/crates/hdl-bsv),
-[HDL core](core/crates/hdl-core), and [language server package](core/crates/one-hdl-lsp) use the MIT
+[HDL core](core/crates/hdl-core), and [language server package](core/crates) use the MIT
 license. See [COPYRIGHT](COPYRIGHT) and [NOTICE.md](NOTICE.md) for attribution details.

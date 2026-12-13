@@ -1,6 +1,6 @@
 id = "one-hdl"
 name = "One HDL"
-description = "Verilog, SystemVerilog, BSV, VHDL, Tcl, and XDC syntax; Verilog/SV/BSV language servers, HDL and Chisel snippets, and formatting."
+description = "Verilog, SystemVerilog, BSV, VHDL, Tcl, and XDC syntax; Verilog/SV/BSV language servers, Chisel and SpinalHDL navigation and RTL mapping, HDL snippets, and formatting."
 version = "1.0.0"
 schema_version = 1
 authors = ["one-hdl contributors"]
@@ -30,10 +30,12 @@ name = "svls"
 languages = ["Verilog", "SystemVerilog"]
 opt_in_languages = ["Verilog", "SystemVerilog"]
 
-# Structural navigation and instance generation across Verilog/SV projects.
+# Share Scala and generated RTL in one Core process. The Scala extension owns the grammar.
 [language_servers.one-hdl]
 name = "One HDL Core"
-languages = ["Verilog", "SystemVerilog"]
+languages = ["Verilog", "SystemVerilog", "Scala"]
+# Older Core versions route unknown languages to the BSV parser.
+opt_in_languages = ["Scala"]
 
 # BSV language server (local companion binary).
 [language_servers.bsv]
@@ -46,7 +48,7 @@ commit = "e88937e66adc3ee7be0bfe40b7e937eafe4212bb"
 
 [grammars.bsv]
 repository = "https://github.com/Chaleyu/one-hdl-core"
-commit = "b4667dcc305c34a1af215eecb28058e4c434105c"
+commit = "a7ba29357038403efa28eb8d698463ba2bdc841f"
 path = "grammars/tree-sitter-bsv"
 
 [grammars.vhdl]

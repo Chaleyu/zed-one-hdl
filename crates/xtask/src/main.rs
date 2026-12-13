@@ -20,6 +20,7 @@ fn main() -> Result {
         std::path::PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").ok_or("run via cargo xtask")?)
             .join("../..");
     env::set_current_dir(root)?;
+    let tests = "core/crates/hdl-lsp/tests";
     match args.first().map(String::as_str) {
         Some("check") => {
             run("node", &["scripts/verify.mjs"])?;
@@ -50,11 +51,11 @@ fn main() -> Result {
                 "project_smoke",
                 "structure_smoke",
                 "graph_smoke",
+                "chisel_smoke",
+                "spinalhdl_smoke",
+                "editor_map_smoke",
             ] {
-                run(
-                    python,
-                    &[&format!("core/crates/one-hdl-lsp/tests/{test}.py")],
-                )?;
+                run(python, &[&format!("{tests}/{test}.py")])?;
             }
             run(
                 "cargo",
@@ -79,7 +80,7 @@ fn main() -> Result {
                     "--bins",
                 ],
             )?;
-            run(python, &["core/crates/one-hdl-lsp/tests/benchmark.py"])
+            run(python, &[&format!("{tests}/benchmark.py")])
         }
         Some("lint") if args.len() > 2 => {
             let tool = &args[1];
