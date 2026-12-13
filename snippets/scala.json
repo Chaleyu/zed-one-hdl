@@ -1,0 +1,83 @@
+{
+  "Chisel module": {
+    "prefix": "chiselmod",
+    "body": [
+      "class ${1:PassThrough}(width: Int = ${2:8}) extends Module {",
+      "  val io = IO(new Bundle {",
+      "    val in = Input(UInt(width.W))",
+      "    val out = Output(UInt(width.W))",
+      "  })",
+      "  io.out := ${3:io.in}",
+      "  $0",
+      "}"
+    ],
+    "description": "Define a parameterized module with a pass-through datapath."
+  },
+  "Chisel IO": {
+    "prefix": "chiselio",
+    "body": [
+      "val io = IO(new Bundle {",
+      "  val ${1:in} = Input(${2:UInt(8.W)})",
+      "  val ${3:out} = Output(${4:UInt(8.W)})",
+      "  $0",
+      "})"
+    ],
+    "description": "Declare an input and output in an IO bundle."
+  },
+  "Chisel bundle": {
+    "prefix": "chiselbundle",
+    "body": [
+      "class ${1:Payload} extends Bundle {",
+      "  val ${2:data} = ${3:UInt(8.W)}",
+      "  $0",
+      "}"
+    ],
+    "description": "Define a reusable bundle."
+  },
+  "Chisel reset register": {
+    "prefix": "chiselreg",
+    "body": ["val ${1:count} = RegInit(${2:0.U(8.W)})$0"],
+    "description": "Create a register with a reset value."
+  },
+  "Chisel pipeline register": {
+    "prefix": "chiselnext",
+    "body": ["val ${1:delayed} = RegNext(${2:io.in})$0"],
+    "description": "Delay a signal by one cycle."
+  },
+  "Chisel wire": {
+    "prefix": "chiselwire",
+    "body": ["val ${1:result} = WireDefault(${2:0.U(8.W)})$0"],
+    "description": "Declare a wire with a default assignment."
+  },
+  "Chisel multiplexer": {
+    "prefix": "chiselmux",
+    "body": ["val ${1:selected} = Mux(${2:enable}, ${3:io.in}, ${4:0.U})$0"],
+    "description": "Select between two values using a Bool."
+  },
+  "Chisel conditional": {
+    "prefix": "chiselwhen",
+    "body": [
+      "when(${1:enable}) {",
+      "  ${2:io.out := io.in}",
+      "}.otherwise {",
+      "  ${3:io.out := 0.U}",
+      "}",
+      "$0"
+    ],
+    "description": "Drive a signal in both branches of a hardware condition."
+  },
+  "Chisel instance": {
+    "prefix": "chiselinst",
+    "body": [
+      "val ${1:child} = Module(new ${2:PassThrough}())",
+      "$1.io.in := ${3:io.in}",
+      "$0"
+    ],
+    "description": "Instantiate a child module and connect its input."
+  },
+  "Chisel vector": {
+    "prefix": "chiselvec",
+    "body": ["val ${1:entries} = VecInit(Seq.fill(${2:4})(${3:0.U(8.W)}))$0"],
+    "description": "Construct a vector of hardware values."
+  }
+}

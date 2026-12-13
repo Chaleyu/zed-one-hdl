@@ -7,7 +7,9 @@ extern "C" {
     fn tree_sitter_vhdl() -> *const ();
 }
 fn main() {
-    let languages = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../languages");
+    let languages = std::path::PathBuf::from(
+        std::env::var_os("CARGO_MANIFEST_DIR").expect("run with cargo run"),
+    ).join("../../languages");
     for (name, parser) in [
         (
             "bsv",

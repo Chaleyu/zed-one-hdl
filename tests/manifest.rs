@@ -13,8 +13,15 @@ fn extension_manifest_declares_verilog_and_systemverilog() {
 
     assert!(manifest.contains("id = \"zen-verilog\""));
     assert!(manifest.contains("languages = [\"Verilog\", \"SystemVerilog\"]"));
-    assert!(manifest
-        .contains("snippets = [\"./snippets/verilog.json\", \"./snippets/systemverilog.json\"]"));
+    let snippets = manifest
+        .lines()
+        .find(|l| l.starts_with("snippets = "))
+        .unwrap();
+    for language in ["verilog", "systemverilog", "scala"] {
+        assert!(snippets.contains(&format!("\"./snippets/{language}.json\"")));
+    }
+    assert!(!manifest.contains("[grammars.scala]"));
+    assert!(!manifest_dir().join("languages/scala/config.toml").exists());
     assert!(manifest.contains("[grammars.systemverilog]"));
     assert!(manifest.contains("[[capabilities]]"));
 }
@@ -22,8 +29,18 @@ fn extension_manifest_declares_verilog_and_systemverilog() {
 #[test]
 fn language_configs_cover_supported_languages() {
     for (language, name, suffixes, grammar) in [
-        ("verilog", "Verilog", "[\"v\", \"vh\", \"vl\"]", "systemverilog"),
-        ("systemverilog", "SystemVerilog", "[\"sv\", \"svh\"]", "systemverilog"),
+        (
+            "verilog",
+            "Verilog",
+            "[\"v\", \"vh\", \"vl\"]",
+            "systemverilog",
+        ),
+        (
+            "systemverilog",
+            "SystemVerilog",
+            "[\"sv\", \"svh\"]",
+            "systemverilog",
+        ),
         ("bsv", "Bluespec SystemVerilog", "[\"bsv\"]", "bsv"),
         ("vhdl", "VHDL", "[\"vhd\", \"vhdl\"]", "vhdl"),
         ("tcl", "Tcl", "[\"tcl\"]", "tcl"),
@@ -69,7 +86,7 @@ fn extension_manifest_declares_all_grammars() {
 
 #[test]
 fn snippets_are_valid_zed_snippet_files() {
-    for language in ["verilog", "systemverilog"] {
+    for language in ["verilog", "systemverilog", "scala"] {
         let path = manifest_dir()
             .join("snippets")
             .join(format!("{language}.json"));

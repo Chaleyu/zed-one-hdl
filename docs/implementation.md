@@ -8,17 +8,18 @@ Baseline: [`someone13574/zed-verilog-extension`](https://github.com/someone13574
 |---|---|---|
 | Language IDs | `SystemVerilog` handled `.v`, `.vh`, `.sv`, `.svh` | `Verilog` handles `.v/.vh/.vl`; `SystemVerilog` handles `.sv/.svh`; `Bluespec SystemVerilog` handles `.bsv`; `VHDL` handles `.vhd/.vhdl`; `Tcl` handles `.tcl`; `XDC` handles `.xdc` |
 | Queries | `languages/systemverilog` only | `languages/verilog` has its own copies of highlights/brackets/indents/outline/injections; `languages/bsv` uses the independent bsv-grammar query; `languages/vhdl`, `languages/tcl`, `languages/xdc` add highlighting and brackets |
-| Snippets | none | 14 Verilog + 14 SystemVerilog snippets, registered in `extension.toml` |
+| Snippets | none | 14 Verilog + 14 SystemVerilog + 10 Chisel snippets for Scala, registered in `extension.toml` |
 | Default servers | all four declared; upstream README says slang only | `verible` + `slang` default; `veridian`/`svls` opt-in |
 | Verible args | indentation + optional lint rules | adds `--lsp_enable_hover`; only passes `--rules_config` when `.rules.verible_lint` exists |
 | Downloads | tar/zip extraction only | sets executable bit on Unix after download |
 | Grammars | one SystemVerilog grammar | systemverilog, independent bsv (`crates/bsv-grammar`), vhdl (`alemuller/tree-sitter-vhdl`), tcl (`tree-sitter/tree-sitter-tcl`) |
 | Tests | network release-asset tests | host-side manifest/language/snippet/path tests; `scripts/verify.mjs` for local checks |
 
-ChipSel is a Chisel/Scala dialect, not a separate file extension. Its source files are
-`.scala`, so registering a ChipSel language would take over ordinary Scala files. The
-extension deliberately does not do that. Zed 1.31.0 has no built-in Scala highlighting;
-install the official `scala` extension for ChipSel sources.
+For Chisel and ChipSel projects, the Scala extension owns Scala file associations
+and Metals. Zen Verilog contributes only `snippets/scala.json` to Scala buffers.
+The local [counter example](../demo/chisel/Counter.scala) and [Zed tasks](../.zed/tasks.json)
+exercise the Chisel-to-SystemVerilog workflow. Run `node scripts/check-chisel.mjs`
+with Scala CLI to compile the default snippet expansions.
 
 ## Why Verible and slang are both enabled
 

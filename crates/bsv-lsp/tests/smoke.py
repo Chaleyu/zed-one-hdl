@@ -9,8 +9,8 @@ import time
 BIN = os.environ.get("BSV_LSP", os.path.join(os.path.dirname(__file__), "..", "..", "..", "target", "debug", "bsv-lsp"))
 
 class Client:
-    def __init__(self):
-        self.proc = subprocess.Popen([BIN], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    def __init__(self, binary=BIN):
+        self.proc = subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.next_id = 0
 
     def send(self, method, params=None, request=True):
@@ -20,10 +20,13 @@ class Client:
         if request:
             self.next_id += 1
             msg["id"] = self.next_id
+        self.write(msg)
+        return self.next_id if request else None
+
+    def write(self, msg):
         data = json.dumps(msg).encode()
         self.proc.stdin.write(b"Content-Length: %d\r\n\r\n" % len(data) + data)
         self.proc.stdin.flush()
-        return self.next_id if request else None
 
     def read(self):
         headers = {}

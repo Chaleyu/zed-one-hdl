@@ -1,11 +1,11 @@
 id = "zen-verilog"
 name = "Zen Verilog"
-description = "Verilog, SystemVerilog, BSV, VHDL, Tcl, and XDC syntax; Verilog/SV/BSV language servers, snippets, and formatting."
+description = "Verilog, SystemVerilog, BSV, VHDL, Tcl, and XDC syntax; Verilog/SV/BSV language servers, HDL and Chisel snippets, and formatting."
 version = "0.1.0"
 schema_version = 1
 authors = ["zen-verilog contributors"]
 repository = "https://github.com/Chaleyu/zed-one-verilog"
-snippets = ["./snippets/verilog.json", "./snippets/systemverilog.json"]
+snippets = ["./snippets/verilog.json", "./snippets/systemverilog.json", "./snippets/scala.json"]
 
 # Verible provides full-document and range formatting, diagnostics, definitions,
 # references, and document symbols. It is enabled by default.
@@ -27,6 +27,12 @@ opt_in_languages = ["Verilog", "SystemVerilog"]
 
 [language_servers.svls]
 name = "svls"
+languages = ["Verilog", "SystemVerilog"]
+opt_in_languages = ["Verilog", "SystemVerilog"]
+
+# Structural navigation and instance generation across Verilog/SV projects.
+[language_servers.zen-hdl]
+name = "Zen HDL"
 languages = ["Verilog", "SystemVerilog"]
 opt_in_languages = ["Verilog", "SystemVerilog"]
 

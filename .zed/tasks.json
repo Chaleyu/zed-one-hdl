@@ -1,0 +1,20 @@
+[
+  {
+    "label": "Chisel: Generate Counter.sv",
+    "command": "scala-cli",
+    "args": ["run", "demo/chisel/Counter.scala", "--server=false", "--", "--target-dir", "target/chisel"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "Chisel: Lint Counter.sv with Verilator",
+    "command": "cargo",
+    "args": ["xtask", "lint", "verilator", "target/chisel/Counter.sv"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "Chisel: Compile snippet examples",
+    "command": "node",
+    "args": ["scripts/check-chisel.mjs"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  }
+]

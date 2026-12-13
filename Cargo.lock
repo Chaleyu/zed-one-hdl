@@ -82,6 +82,8 @@ dependencies = [
 name = "bsv-lsp"
 version = "0.1.0"
 dependencies = [
+ "hdl-core",
+ "hdl-verilog",
  "serde",
  "serde_json",
  "tokio",
@@ -346,6 +348,24 @@ name = "hashbrown"
 version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5419bdc4f6a9207fbeba6d11b604d481addf78ecd10c11ad51e76c2f6482748d"
+
+[[package]]
+name = "hdl-core"
+version = "0.1.0"
+dependencies = [
+ "lsp-types",
+ "tree-sitter",
+]
+
+[[package]]
+name = "hdl-verilog"
+version = "0.1.0"
+dependencies = [
+ "hdl-core",
+ "lsp-types",
+ "tree-sitter",
+ "tree-sitter-systemverilog",
+]
 
 [[package]]
 name = "heck"
@@ -1064,6 +1084,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0af592be68c579aa78a16846bd19422978c3c52e438523d45ff5d1bff1f9d4a"
 
 [[package]]
+name = "tree-sitter-systemverilog"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "48b2c568cff66b5c773aa1b5b1ce1a71cb763c2a79bbd94bb2cac9db57f39741"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1272,6 +1302,10 @@ name = "writeable"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea2f10b9bb0928dfb1b42b65e1f9e36f7f54dbdf08457afefb38afcdec4fa2bb"
+
+[[package]]
+name = "xtask"
+version = "0.1.0"
 
 [[package]]
 name = "yoke"

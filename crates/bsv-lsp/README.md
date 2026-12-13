@@ -1,4 +1,8 @@
-# bsv-lsp
+# bsv-lsp and zen-hdl-lsp
+
+This package builds two stdio binaries. The following documentation covers the
+BSV entry point. See [Zen HDL](../../README.md#zen-hdl-for-verilog-and-systemverilog)
+for the unified server and Verilog/SystemVerilog features.
 
 A small Language Server Protocol implementation for Bluespec SystemVerilog,
 built on `tree-sitter-bsv` from the `crates/bsv-grammar/` directory inside the
@@ -34,6 +38,7 @@ use BSC for that.
 cargo test --locked
 cargo build --locked
 python3 tests/smoke.py
+python3 tests/hdl_smoke.py
 python3 tests/benchmark.py
 ```
 

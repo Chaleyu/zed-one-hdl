@@ -1,16 +1,29 @@
-use super::*;
-thread_local! {
-    static PARSER: std::cell::RefCell<Parser> = std::cell::RefCell::new(new_parser());
+use lsp_types::*;
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
+use tree_sitter::{Node, Parser, Point, Tree};
+
+/// A fresh analysis is built for each immutable document snapshot.
+pub trait Analysis: Default {
+    const DIALECT: &'static str;
+    const SOURCE: &'static str;
+    fn language() -> tree_sitter::Language;
+    fn visit(&mut self, source: &Source, node: Node<'_>, symbols: &mut Vec<DocumentSymbol>);
 }
-use std::collections::BTreeMap;
+
+thread_local! {
+ static PARSER: std::cell::RefCell<Parser> = std::cell::RefCell::new(Parser::new());
+}
 
 #[derive(Default)]
-pub struct Workspace {
-    pub docs: HashMap<Url, Arc<Document>>,
+pub struct Workspace<A> {
+    pub docs: HashMap<Url, Arc<Document<A>>>,
     pub names: BTreeMap<String, BTreeMap<Url, Range>>,
 }
 
-impl Workspace {
+impl<A> Workspace<A> {
     pub fn remove(&mut self, uri: &Url) {
         if let Some(old) = self.docs.remove(uri) {
             for symbol in &old.symbols {
@@ -24,7 +37,11 @@ impl Workspace {
         }
     }
 
-    pub fn insert(&mut self, uri: Url, doc: Document) {
+    pub fn insert(&mut self, uri: Url, doc: Document<A>) {
+        self.insert_shared(uri, Arc::new(doc));
+    }
+
+    pub fn insert_shared(&mut self, uri: Url, doc: Arc<Document<A>>) {
         self.remove(&uri);
         for s in &doc.symbols {
             self.names
@@ -33,7 +50,7 @@ impl Workspace {
                 .entry(uri.clone())
                 .or_insert(s.selection_range);
         }
-        self.docs.insert(uri, Arc::new(doc));
+        self.docs.insert(uri, doc);
     }
 
     pub fn definition(&self, uri: &Url, name: &str) -> Option<Location> {
@@ -45,12 +62,16 @@ impl Workspace {
     }
 }
 
-pub struct Document {
-    pub version: i32,
+pub struct Document<A> {
+    source: Source,
+    pub analysis: A,
+    pub symbols: Vec<DocumentSymbol>,
+}
+pub struct Source {
+    version: i32,
     text: String,
     lines: Vec<usize>,
     tree: Tree,
-    pub symbols: Vec<DocumentSymbol>,
 }
 
 fn lines(text: &str) -> Vec<usize> {
@@ -75,7 +96,27 @@ fn offset(text: &str, starts: &[usize], p: Position) -> Option<usize> {
     (left == 0).then_some(byte)
 }
 
-impl Document {
+impl Source {
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+    pub fn slice(&self, node: Node<'_>) -> &str {
+        &self.text[node.byte_range()]
+    }
+    #[allow(deprecated)]
+    pub fn symbol(&self, n: Node<'_>, name: Node<'_>, kind: SymbolKind) -> DocumentSymbol {
+        DocumentSymbol {
+            name: self.slice(name).into(),
+            kind,
+            range: self.range(n),
+            selection_range: self.range(name),
+            detail: None,
+            tags: None,
+            deprecated: None,
+            children: None,
+        }
+    }
+
     fn position(&self, p: Point) -> Position {
         let start = self.lines[p.row];
         Position::new(
@@ -91,6 +132,11 @@ impl Document {
         )
     }
 
+    pub fn line_prefix(&self, p: Position) -> Option<&str> {
+        let byte = offset(&self.text, &self.lines, p)?;
+        self.text.get(self.lines[p.line as usize]..byte)
+    }
+
     pub fn token(&self, p: Position) -> Option<(Node<'_>, &str)> {
         let byte = offset(&self.text, &self.lines, p)?;
         let n = self
@@ -99,7 +145,15 @@ impl Document {
             .descendant_for_byte_range(byte, byte)?;
         Some((n, self.text.get(n.byte_range())?))
     }
+}
 
+impl<A: Analysis> Document<A> {
+    pub fn source(&self) -> &Source {
+        &self.source
+    }
+    pub fn version(&self) -> i32 {
+        self.source.version
+    }
     pub fn parse(text: String, version: i32) -> Option<(Self, Vec<Diagnostic>)> {
         Self::analyze(text, version, None)
     }
@@ -109,11 +163,11 @@ impl Document {
         changes: Vec<TextDocumentContentChangeEvent>,
         version: i32,
     ) -> Option<(Self, Vec<Diagnostic>)> {
-        if version <= self.version || changes.is_empty() {
+        if version <= self.source.version || changes.is_empty() {
             return None;
         }
-        let mut text = self.text.clone();
-        let mut tree = Some(self.tree.clone());
+        let mut text = self.source.text.clone();
+        let mut tree = Some(self.source.tree.clone());
         for change in changes {
             let Some(range) = change.range else {
                 text = change.text;
@@ -150,126 +204,59 @@ impl Document {
         Self::analyze(text, version, tree.as_ref())
     }
 
-    #[allow(deprecated)]
     fn analyze(text: String, version: i32, old: Option<&Tree>) -> Option<(Self, Vec<Diagnostic>)> {
-        let tree = PARSER.with(|parser| parser.borrow_mut().parse(&text, old))?;
-        let mut doc = Self {
+        let tree = PARSER.with(|parser| {
+            let mut parser = parser.borrow_mut();
+            let language = A::language();
+            if parser.language().as_deref() != Some(&language) {
+                parser
+                    .set_language(&language)
+                    .expect("compatible Tree-sitter grammar");
+            }
+            parser.parse(&text, old)
+        })?;
+        let source = Source {
             version,
             lines: lines(&text),
             text,
             tree,
-            symbols: vec![],
         };
+        let mut analysis = A::default();
+        let mut symbols = Vec::new();
         let mut diagnostics = vec![];
-        let mut cursor = doc.tree.walk();
+        let mut cursor = source.tree.walk();
         loop {
             let n = cursor.node();
             if n.is_error() || n.is_missing() {
                 diagnostics.push(Diagnostic {
-                    range: doc.range(n),
+                    range: source.range(n),
                     severity: Some(DiagnosticSeverity::ERROR),
-                    source: Some("bsv-lsp".into()),
+                    source: Some(A::SOURCE.into()),
                     message: if n.is_missing() {
                         format!("Missing {}", n.kind())
                     } else {
-                        "Unexpected BSV syntax".into()
+                        format!("Unexpected {} syntax", A::DIALECT)
                     },
                     ..Default::default()
                 });
             }
-            let kind = symbol_kind(n.kind());
-            if kind != SymbolKind::NULL {
-                if let Some(name) = decl_name(n) {
-                    doc.symbols.push(DocumentSymbol {
-                        name: doc.text[name.byte_range()].into(),
-                        kind,
-                        range: doc.range(n),
-                        selection_range: doc.range(name),
-                        tags: None,
-                        detail: None,
-                        deprecated: None,
-                        children: None,
-                    });
-                }
-            }
+            analysis.visit(&source, n, &mut symbols);
             if cursor.goto_first_child() {
                 continue;
             }
             while !cursor.goto_next_sibling() {
                 if !cursor.goto_parent() {
                     drop(cursor);
-                    return Some((doc, diagnostics));
+                    return Some((
+                        Self {
+                            source,
+                            analysis,
+                            symbols,
+                        },
+                        diagnostics,
+                    ));
                 }
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn unicode_positions() {
-        let text = "/*中🚀*/ package Foo;\r\nendpackage";
-        let (d, errors) = Document::parse(text.into(), 1).unwrap();
-        assert!(errors.is_empty());
-        let p = Position::new(0, 16);
-        assert_eq!(d.token(p).unwrap().1, "Foo");
-        assert_eq!(d.symbols[0].selection_range.start, p);
-        assert!(d.token(Position::new(0, 4)).is_none());
-        assert!(d.token(Position::new(2, 0)).is_none());
-    }
-    #[test]
-    fn local_first_and_invalidation() {
-        let mut w = Workspace::default();
-        let a = Url::parse("file:///a.bsv").unwrap();
-        let b = Url::parse("file:///b.bsv").unwrap();
-        for uri in [&a, &b] {
-            w.insert(
-                uri.clone(),
-                Document::parse("package A; endpackage".into(), 1)
-                    .unwrap()
-                    .0,
-            );
-        }
-        assert_eq!(w.definition(&b, "A").unwrap().uri, b);
-        w.insert(
-            b.clone(),
-            Document::parse("package B; endpackage".into(), 2)
-                .unwrap()
-                .0,
-        );
-        assert_eq!(w.definition(&b, "A").unwrap().uri, a);
-        w.remove(&a);
-        assert!(w.definition(&b, "A").is_none());
-    }
-
-    #[test]
-    fn incremental_matches_full() {
-        let (doc, _) = Document::parse("package A;\r\nendpackage".into(), 1).unwrap();
-        let edit = |line, a, b, text: &str| TextDocumentContentChangeEvent {
-            range: Some(Range::new(Position::new(line, a), Position::new(line, b))),
-            range_length: None,
-            text: text.into(),
-        };
-        let (updated, diags) = doc
-            .change(vec![edit(0, 0, 0, "// 中🚀\n"), edit(1, 8, 9, "New")], 2)
-            .unwrap();
-        let (fresh, expected) =
-            Document::parse("// 中🚀\npackage New;\r\nendpackage".into(), 2).unwrap();
-        assert_eq!(updated.text, fresh.text);
-        assert_eq!(updated.symbols, fresh.symbols);
-        assert_eq!(diags, expected);
-        assert!(updated.change(vec![edit(0, 0, 1, "")], 1).is_none());
-        assert!(updated.change(vec![edit(0, 5, 5, "")], 3).is_none());
-        let (bad, errors) = updated.change(vec![edit(2, 0, 10, "")], 3).unwrap();
-        assert!(!errors.is_empty());
-        assert_eq!(
-            bad.change(vec![edit(2, 0, 0, "endpackage")], 4)
-                .unwrap()
-                .0
-                .symbols,
-            fresh.symbols
-        );
     }
 }

@@ -1,13 +1,12 @@
 # zen-verilog
 
-Zed extension for **Verilog**, **SystemVerilog**, **Bluespec SystemVerilog**, **VHDL**,
-**Tcl**, and **XDC**, based on
-[someone13574/zed-verilog-extension](https://github.com/someone13574/zed-verilog-extension).
+Zen Verilog is a Zed extension for **Verilog**, **SystemVerilog**, **Bluespec SystemVerilog**,
+**VHDL**, **Tcl**, and **XDC**.
 
-The extension keeps the upstream Tree-sitter grammar and language-server download logic,
-and extends it with: separate Verilog file associations, 28 snippets, explicit default
-language servers for formatting + completion, an independent BSV grammar with a companion
-LSP, highlighting for VHDL/Tcl/XDC, and a small verification suite.
+It uses Tree-sitter for syntax highlighting across all six languages. Its Rust language
+servers support BSV editing and offer optional module navigation, instance generation,
+and port completion for Verilog and SystemVerilog. Verible and Slang provide formatting
+and semantic analysis.
 
 ## Features
 
@@ -19,7 +18,7 @@ LSP, highlighting for VHDL/Tcl/XDC, and a small verification suite.
 | VHDL: `.vhd`, `.vhdl` | Tree-sitter highlighting and brackets |
 | Tcl: `.tcl` | Tree-sitter highlighting and brackets |
 | XDC: `.xdc` | Tcl grammar with XDC file association and highlighting |
-| Snippets | 14 Verilog + 14 SystemVerilog snippets |
+| Snippets | 14 Verilog, 14 SystemVerilog and 10 [Chisel snippets for Scala](#chisel-and-chipsel) |
 | Diagnostics | Verible, slang, and BSV syntax diagnostics |
 | Completion | slang-server and BSV LSP |
 | Hover | slang-server, Verible (`--lsp_enable_hover`), and BSV LSP |
@@ -31,7 +30,7 @@ LSP, highlighting for VHDL/Tcl/XDC, and a small verification suite.
 
 ### Requirements
 
-- Zed (tested against 1.31.0; upstream baseline was 1.30.2)
+- Zed (extension loading and LSP integration tested with 1.32.0 on macOS)
 - Rust via `rustup`
 - The `wasm32-wasip2` target: `rustup target add wasm32-wasip2`
 - `bsv-lsp` on `PATH` for BSV diagnostics, symbols, completion, hover, and definition
@@ -40,17 +39,20 @@ LSP, highlighting for VHDL/Tcl/XDC, and a small verification suite.
 
 Clone with `git clone https://github.com/Chaleyu/zed-one-verilog.git`.
 The extension, BSV server and BSV grammar share the root Cargo workspace and lockfile.
-The release script builds both the extension and the host BSV server.
+The release script builds the WASM extension and both native server binaries.
 Install the server with `cargo install --locked --path crates/bsv-lsp` and ensure Cargo's bin directory is on PATH.
-Node.js and a C compiler are required for verification and the native parser.
+Verification requires Node.js, Python 3.11+ and a C compiler.
 
 ### Build
 
 ```sh
-cargo build --target wasm32-wasip2
-node scripts/verify.mjs
-cargo test
-# or run the full release build + verification:
+cargo xtask check      # metadata, workspace tests, LSP and project smoke tests and release WASM
+cargo xtask queries    # compile all Zed queries against pinned grammars
+cargo xtask bench      # JSON-RPC timings
+# Optional external tools on PATH
+cargo xtask lint iverilog demo/blink.v
+cargo xtask lint verilator demo/blink.v
+# Build native release binaries and copy the extension to extension.wasm
 ./scripts/build.sh
 ```
 
@@ -73,7 +75,7 @@ Zed checks that the cached checkout's origin matches the manifest.
 3. Select this directory.
 4. Open a `.v`, `.sv`, `.bsv`, `.vhd`, `.vhdl`, `.tcl`, or `.xdc` file.
 
-If the upstream **Verilog** extension is installed, disable it while testing; both extensions
+If the **Verilog** extension is installed, disable it while testing; both extensions
 register the `verible` and `slang` language-server IDs.
 
 Zed builds the Rust/WASM part during dev-extension installation. **Both `cargo` and
@@ -85,7 +87,12 @@ shell startup file, restart Zed, and retry.
 If you build manually, the artifact is at
 `target/wasm32-wasip2/debug/zen_verilog.wasm` (or `release/` with `--release`).
 
-Language servers are downloaded on first use when they are not already on `PATH`.
+If you move the checkout and Zed reports missing snippets or a missing
+`extension.wasm`, check where the installed development extension points.
+Reinstall the dev extension from the new checkout to refresh the link.
+
+Install `bsv-lsp` and `zen-hdl-lsp` locally with the Cargo command above.
+The external Verilog servers are downloaded on first use when absent from `PATH`.
 Downloads go through GitHub and require the `download_file` capability declared in
 `extension.toml`; the default Zed capability settings allow it.
 
@@ -97,6 +104,7 @@ Downloads go through GitHub and require the `download_file` capability declared 
 | `slang` | Yes | Completion, hover, definitions, references, diagnostics |
 | `veridian` | Opt-in | Alternative SystemVerilog language server |
 | `svls` | Opt-in | Alternative SystemVerilog language server |
+| `zen-hdl` | Opt-in | Module navigation, instance generation, port completion, hierarchy and syntax diagnostics |
 | `bsv` | Yes | BSV syntax diagnostics, document symbols, completion, hover, definition |
 
 Verible and slang are both enabled by default because they cover different gaps: Verible
@@ -121,10 +129,90 @@ Use `["verible"]` when you only need formatting/diagnostics, or `["slang"]` when
 need completion/hover. To enable an alternative server, name it explicitly:
 `["veridian", "..."]` or `["svls", "..."]`.
 
+## Zen HDL for Verilog and SystemVerilog
+
+Install both native binaries with `cargo install --locked --path crates/bsv-lsp`.
+Enable the local server in Zed settings, keeping the default servers for formatting and semantic analysis.
+
+```json
+{
+  "languages": {
+    "Verilog": { "language_servers": ["zen-hdl", "..."] },
+    "SystemVerilog": { "language_servers": ["zen-hdl", "..."] }
+  }
+}
+```
+
+Open this repository as a folder and open only [top.sv](demo/top.sv). Jump from
+the `blink` instance type to its definition in [blink.v](demo/blink.v), search for
+`blink` in workspace symbols, or inspect incoming and outgoing
+instances with LSP call hierarchy. Module completion inserts a template with
+same-name parameters and signals. Review those names in the enclosing scope.
+Type a dot in a connection list to complete unused named ports. On an empty
+instance such as `blink #(.WIDTH(8)) u_blink();`, the **Connect ports of u_blink**
+action fills only the empty parentheses.
+
+[hdl-core](crates/hdl-core) owns incremental parsing, UTF-16 positions, diagnostics
+and per-language indexes. [hdl-verilog](crates/hdl-verilog) extracts module structure
+with tree-sitter-systemverilog 0.3.1, matching the Zed grammar revision.
+The two binaries share [the LSP backend](crates/bsv-lsp/src/lib.rs).
+The unified binary also accepts BSV documents. The extension retains the existing
+`bsv-lsp` entry point for BSV.
+
+### Project indexing
+
+Zen HDL indexes Verilog and SystemVerilog modules under the local workspace
+folders sent by the editor. A root-level `files.f` selects project sources.
+Without it the server recursively discovers `.v`, `.vh`, `.vl`, `.sv` and `.svh`
+files, skipping hidden entries, symlinks and directories named `build`, `out`,
+`target`, `obj_dir`, `node_modules` or `grammars`.
+
+For example, a `files.f` at the root of this repository could contain the following.
+
+```text
+# Paths are relative to this list
+demo/blink.v
+demo/top.sv
+```
+
+Nested lists use `-f rtl/blocks.f` or `-F rtl/blocks.f`. Both resolve paths relative
+to the containing list. Use double or single quotes for spaces. The reader accepts
+`-v file.v`, whitespace-separated paths, and `#` or `//` comments. It ignores
+`+define+` and `+incdir+` options and does not expand shell variables. Each list
+is read once, including when lists reference each other. Only regular files inside
+the corresponding workspace root are eligible.
+
+To select a different set of lists, add the following to Zed settings. Paths are
+relative to each workspace root. Use an empty array to index open buffers only.
+Restart the language server after changing initialization options.
+
+```json
+{
+  "lsp": {
+    "zen-hdl": {
+      "initialization_options": { "fileLists": ["rtl/design.f", "sim/tests.f"] }
+    }
+  }
+}
+```
+
+Open buffers override disk snapshots, including for files omitted from a list.
+Closing a buffer restores the indexed version or removes an unlisted file.
+Clients with dynamic file watching refresh the index on source and `.f` changes.
+Restart the server to pick up external changes if the client lacks file watching.
+With no local root, indexing is limited to open buffers. BSV keeps its separate
+open-document index. Only open files receive syntax diagnostics.
+
+The disk index accepts up to 4,096 sources, 2 MiB per source and 16 MiB total,
+plus 128 lists of up to 256 KiB each. Skipped files can generate log warnings.
+Resolution prefers the current document and then the first URI in sorted order.
+References cover module types. Hierarchy follows syntactic instances without macro
+expansion, generate evaluation or elaboration. Overlapping servers can report
+duplicate diagnostics.
+
 ## BSV grammar and LSP
 
-BSV does not use the upstream SystemVerilog grammar. The extension consumes the
-independent grammar in [`bsv-grammar`](crates/bsv-grammar), maintained from the official BSC
+BSV uses an independent Tree-sitter grammar in [`bsv-grammar`](crates/bsv-grammar), maintained from the official BSC
 language reference rather than a copied third-party query. The companion
 [`bsv-lsp`](crates/bsv-lsp) is a small syntax-aware server; it is not a compiler and does not
 elaborate or simulate designs. Both BSV packages live under `crates/`.
@@ -163,14 +251,48 @@ when the file exists).
 
 ## Snippets
 
-The snippets come from `one-verilog` and are registered at the top level of
-`extension.toml`:
+The extension registers three snippet files in `extension.toml`.
 
 - `snippets/verilog.json` — 14 snippets (`module`, `paramod`, `always`, `assign`, `case`, ...)
 - `snippets/systemverilog.json` — 14 snippets (`interface`, `package`, `class`, `always_ff`, `assert`, ...)
+- `snippets/scala.json` — 10 Chisel snippets for Scala buffers
 
 Zed uses the first prefix when a snippet defines multiple prefixes. Snippets are triggered
 through the normal completion menu; no custom command is required.
+
+## Chisel and ChipSel
+
+Use the [Scala extension](https://github.com/scalameta/metals-zed) for Scala syntax
+and Metals. Zen Verilog adds snippets to [Scala buffers](https://zed.dev/docs/extensions/snippets)
+without registering a Scala grammar, file suffix or language server. These snippets
+insert Chisel 7 code in any Scala buffer. For ChipSel projects, use them only where
+the Chisel API is available.
+
+In a file with `import chisel3._`, type `chisel` and open completions. Use Tab to move
+between fields. The instance template expects a child with an `io.in` port.
+
+| Prefix | Inserts |
+|---|---|
+| `chiselmod`, `chiselio`, `chiselbundle` | Parameterized module, IO declaration, bundle |
+| `chiselreg`, `chiselnext`, `chiselwire` | Reset register, pipeline stage, default wire |
+| `chiselmux`, `chiselwhen`, `chiselvec` | Multiplexer, conditional assignment, vector |
+| `chiselinst` | Child instance and input connection |
+
+### Generate and check a counter
+
+Open [Counter.scala](demo/chisel/Counter.scala) in this repository. With Java 17,
+Scala CLI and Verilator available, run **Chisel: Generate Counter.sv** followed by
+**Chisel: Lint Counter.sv with Verilator** from Zed's [task picker](https://zed.dev/docs/tasks).
+These [project tasks](.zed/tasks.json) are local to this checkout. The first run
+downloads Scala, Chisel and the FIRRTL compiler. Open `target/chisel/Counter.sv`
+to inspect the generated hardware. The equivalent terminal commands and the optional
+snippet compilation check are below.
+
+```sh
+scala-cli run demo/chisel/Counter.scala --server=false -- --target-dir target/chisel
+cargo xtask lint verilator target/chisel/Counter.sv
+node scripts/check-chisel.mjs
+```
 
 ## Configuration
 
@@ -208,18 +330,25 @@ independent grammar and LSP; VHDL, Tcl, and XDC currently get grammar-level high
 and file association only. Project hierarchy trees, waveform panels, and Vivado workflows
 are **out of scope** for this iteration.
 
-ChipSel is a Chisel/Scala dialect whose sources use `.scala`; it cannot be selected by
-file suffix without taking over ordinary Scala files. Zed 1.31.0 has **no built-in Scala
-highlighting** (opening a `.scala` file shows `Unknown` and prompts to install the official
-`scala` extension). Install that extension for ChipSel sources; this extension
-deliberately does not claim `.scala`. See the feasibility docs for the wider Zed
-capability analysis:
+Scala files remain under the Scala extension. See [Chisel and ChipSel](#chisel-and-chipsel)
+for complementary snippets and the example workflow.
 
 - [Implementation notes](docs/implementation.md)
 - [Feasibility framework](docs/feasibility-framework.zh-CN.md)
 - [Feature inventory](docs/feature-inventory.zh-CN.md)
 - [Zed capability boundary](docs/zed-capability-boundary.zh-CN.md)
 - [Command feasibility matrix](docs/command-feasibility.csv)
+
+## Zed integration check
+
+The macOS integration check used Zed 1.32.0 with copies of the demo files and
+`zen-hdl` as the only Verilog and SystemVerilog server in the test project.
+Zed registered all six HDL and constraint languages, kept Scala with the Scala
+extension, and indexed all three snippet files. The LSP trace showed document opens
+for `blink.v`, `top.sv`, and `test.bsv`. Appending `module broken(` to the latter
+two files produced one syntax diagnostic each. Undoing the edit cleared both.
+These checks cover registration and LSP traffic. Snippet expansion and task selection
+in the editor still need a UI check.
 
 ## Development checks
 
@@ -232,19 +361,27 @@ python3 scripts/check-queries.py
 cargo test --locked --workspace
 cargo build --locked -p bsv-lsp
 python3 crates/bsv-lsp/tests/smoke.py
+python3 crates/bsv-lsp/tests/hdl_smoke.py
+python3 crates/bsv-lsp/tests/project_smoke.py
 python3 crates/bsv-lsp/tests/benchmark.py
 cargo check --target wasm32-wasip2
 cargo build --release --target wasm32-wasip2
 ```
 
 The tests do not download language-server releases. `tests/manifest.rs` checks the
-manifest, both language configs, both snippet files, and safe binary paths.
+manifest, language configs, all three snippet files, and safe binary paths.
 
-## License and attribution
+## Acknowledgments
 
-This project is licensed under MIT OR Apache-2.0, matching the upstream extension.
-The language server download implementations and Verilog/SystemVerilog Tree-sitter queries
-are derived from [zed-verilog-extension](https://github.com/someone13574/zed-verilog-extension).
-The BSV grammar and query are maintained in [`bsv-grammar`](crates/bsv-grammar)
-(MIT); the BSV server is in [`bsv-lsp`](crates/bsv-lsp) (MIT). The snippets are derived from
-[one-verilog](../one-verilog) (MIT). See `COPYRIGHT` and `LICENSE-*`.
+Thanks to the contributors of
+[someone13574/zed-verilog-extension](https://github.com/someone13574/zed-verilog-extension)
+for the language server download code and the Verilog and SystemVerilog Tree-sitter
+queries adapted for Zen Verilog. Thanks also to the [one-verilog](../one-verilog)
+contributors for the Verilog and SystemVerilog snippets (MIT).
+
+## License
+
+Zen Verilog is available under the [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE)
+license unless otherwise noted. The [BSV grammar](crates/bsv-grammar),
+[HDL core](crates/hdl-core), and [language server package](crates/bsv-lsp) use the MIT
+license. See [COPYRIGHT](COPYRIGHT) and [NOTICE.md](NOTICE.md) for attribution details.

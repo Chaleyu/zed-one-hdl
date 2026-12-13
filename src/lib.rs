@@ -79,6 +79,13 @@ impl zed::Extension for ZenVerilogExtension {
                 args: Vec::new(),
                 env: Vec::new(),
             }),
+            "zen-hdl" => Ok(zed::Command {
+                command: worktree
+                    .which("zen-hdl-lsp")
+                    .ok_or("zen-hdl-lsp not found in PATH")?,
+                args: Vec::new(),
+                env: Vec::new(),
+            }),
             "bsv" => Ok(zed::Command {
                 command: worktree
                     .which("bsv-lsp")

@@ -40,11 +40,22 @@ for (const grammar of ["systemverilog", "bsv", "vhdl", "tcl"]) {
 }
 ok("language configs and queries");
 
-for (const path of ["snippets/verilog.json", "snippets/systemverilog.json"]) {
+const snippetFiles = ["snippets/verilog.json", "snippets/systemverilog.json", "snippets/scala.json"];
+const registration = manifest.split("\n").find(line => line.startsWith("snippets = ")) ?? "";
+for (const path of snippetFiles) {
+  if (!registration.includes(`"./${path}"`)) fail(`unregistered snippet file: ${path}`);
   const snippets = JSON.parse(read(path));
   const entries = Object.entries(snippets);
   if (entries.length < 10) fail(`${path}: expected at least 10 snippets`);
+  const prefixes = new Set();
   for (const [name, snippet] of entries) {
+    if (path === "snippets/scala.json") {
+      if (!/^chisel[a-z]+$/.test(snippet.prefix) || prefixes.has(snippet.prefix))
+        fail(`${path}: ${name} needs a unique chisel prefix`);
+      prefixes.add(snippet.prefix);
+      if (!Array.isArray(snippet.body) || snippet.body.join("\n").split("$0").length !== 2)
+        fail(`${path}: ${name} needs one final tab stop`);
+    }
     if (!snippet.prefix || !snippet.body) fail(`${path}: ${name} missing prefix/body`);
   }
   ok(`${path}: ${entries.length} snippets`);
@@ -54,7 +65,7 @@ for (const server of ["verible", "slang", "veridian", "svls"]) {
   if (!manifest.includes(`[language_servers.${server}]`)) fail(`missing language server ${server}`);
   if (!lib.includes(`${server[0].toUpperCase()}${server.slice(1)}::LANGUAGE_SERVER_ID`)) fail(`src/lib.rs does not dispatch ${server}`);
 }
-for (const server of ["veridian", "svls"]) {
+for (const server of ["veridian", "svls", "zen-hdl"]) {
   const block = manifest.split(`[language_servers.${server}]`)[1]?.split("\n\n")[0] ?? "";
   if (!block.includes("opt_in_languages")) fail(`${server} must be opt-in`);
 }
@@ -65,7 +76,6 @@ ok("language server dispatch");
 if (!cargo.includes('name = "zen-verilog"')) fail("Cargo package name");
 if (!cargo.includes('name = "zen_verilog"')) fail("Cargo library name");
 if (!manifest.includes("[[capabilities]]")) fail("download capability missing");
-if (!manifest.includes("snippets = [\"./snippets/verilog.json\", \"./snippets/systemverilog.json\"]")) fail("snippets manifest entry");
 ok("cargo and manifest metadata");
 
 const git = (...args) => execFileSync("git", args, {cwd: root, encoding: "utf8"}).trim();
@@ -80,6 +90,8 @@ if (!pin || !grammar.includes(`path = "${folder}"`) ||
   fail("BSV grammar changed. Commit the parser and update the grammar pin in extension.toml.");
 }
 if (!manifest.includes("[language_servers.bsv]") || !lib.includes('.which("bsv-lsp")')) fail("BSV server dispatch");
+
+if (!lib.includes('.which("zen-hdl-lsp")')) fail("Zen HDL server dispatch");
 
 if (process.exitCode) {
   console.error("verification failed");

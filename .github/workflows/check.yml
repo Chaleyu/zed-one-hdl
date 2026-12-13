@@ -22,10 +22,16 @@ jobs:
         with:
           node-version: '22'
       - run: rustup target add wasm32-wasip2
-      - run: node scripts/verify.mjs
-      - run: cargo test --workspace --locked
-      - run: cargo build --locked -p bsv-lsp
-      - run: python crates/bsv-lsp/tests/smoke.py
-      - run: python scripts/check-queries.py
+      - run: cargo xtask check
+      - run: cargo xtask queries
         if: runner.os == 'Linux'
-      - run: cargo build --locked --release --target wasm32-wasip2
+      - run: cargo build --locked --release -p bsv-lsp --bins
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zen-hdl-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            target/release/zen-hdl-lsp
+            target/release/zen-hdl-lsp.exe
+            target/release/bsv-lsp
+            target/release/bsv-lsp.exe
