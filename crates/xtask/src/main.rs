@@ -57,6 +57,7 @@ fn main() -> Result {
                 "diagnostics_smoke",
                 "compilers_smoke",
                 "design_smoke",
+                "interfaces_smoke",
             ] {
                 run(python, &[&format!("{tests}/{test}.py")])?;
             }

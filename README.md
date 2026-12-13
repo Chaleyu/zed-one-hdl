@@ -201,7 +201,7 @@ The unified binary also accepts BSV documents. The extension retains the existin
 
 ### Project diagnostics on save (development)
 
-Use a local M16 `one-hdl-lsp` and a trusted workspace. Make the compilers
+Use a local M17 `one-hdl-lsp` and a trusted workspace. Make the compilers
 available on the server host and export `ONE_HDL_LSP_TOOLS=slang,iverilog,ghdl,bsc`
 in the environment used by Zed. Restart Zed after changing the environment.
 Choose the compilers in Zed settings. This example selects only the shared
@@ -255,6 +255,13 @@ are missing from the XPR, use `bsv.f`. Without an XPR, Core combines
 `one-hdl-lsp --design --xpr chip.xpr --target simulation` for an explicit
 simulation view, unresolved references and cycle witnesses. Check vendor
 IP, port binding and elaboration separately.
+
+The call hierarchy detail includes an interface summary for checked
+instances. Run `one-hdl-lsp --check-interfaces` in the workspace root for
+all port, direction, width and parameter/generic findings. The CLI checks
+saved files. Open buffers participate in the language server's design
+query. To verify BSC port tables, include both the synthesized package and
+the generated Verilog. See [interface checks and the optional digest baseline](core/README.md#cross-language-interface-checks-development).
 
 ### Project indexing
 

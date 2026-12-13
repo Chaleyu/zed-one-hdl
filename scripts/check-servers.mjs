@@ -30,8 +30,8 @@ for (const name of ["one-hdl-lsp", "bsv-lsp"]) {
     if (run("--version") !== name + " " + version) throw new Error("expected " + version);
     if (name === "one-hdl-lsp") {
       const {experimental, version: reported} = JSON.parse(run("--capabilities"));
-      if (reported !== version || experimental?.OneHDLProject !== 1 || experimental?.OneHDLStructure !== 1 || experimental?.OneHDLDesign !== 1)
-        throw new Error("incompatible project, structure or mixed hierarchy protocol");
+      if (reported !== version || experimental?.OneHDLProject !== 1 || experimental?.OneHDLStructure !== 1 || experimental?.OneHDLDesign !== 1 || experimental?.OneHDLInterfaces !== 1)
+        throw new Error("incompatible project, structure, hierarchy or interface protocol");
     }
     console.log("OK", name, version, path);
   } catch (e) {

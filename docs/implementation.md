@@ -24,6 +24,22 @@ The local [counter example](../demo/chisel/Counter.scala) and [Zed tasks](../.ze
 exercise the Chisel-to-SystemVerilog workflow. Run `node scripts/check-chisel.mjs`
 with Scala CLI to compile the default snippet expansions.
 
+## M17 cross-language interface checks
+
+Core and the BSV grammar are pinned to local revision `fbb5caa`. The
+server probe requires `OneHDLInterfaces = 1`. Standard call hierarchy
+items carry a summary of port, direction, width and parameter/generic
+checks. The full report is available from `OneHDL/design` and the CLI.
+[Interface tests](../core/crates/hdl-lsp/tests/interfaces_smoke.py) run in
+`cargo xtask check` with fixture RTL. Core also regenerated RTL using
+BSC 2026.07.1 on macOS arm64 and checked optional digest invalidation.
+
+The local extension and both native servers built on macOS arm64. In an
+isolated Zed session a relay requested outgoing calls after opening a
+modified mixed fixture. The response identified the unknown port on
+Bridge and missing BSC RTL on mkWrapper. Visual rendering of the item
+detail, vendor elaboration and remote hosts still need verification.
+
 ## M16 mixed design hierarchy
 
 The Core submodule and the BSV grammar share local revision `e9b281d`.
