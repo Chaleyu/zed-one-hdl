@@ -199,6 +199,36 @@ The two binaries share the [hdl-lsp backend](core/crates/hdl-lsp) in the pinned 
 The unified binary also accepts BSV documents. The extension retains the existing
 `bsv-lsp` entry point for BSV.
 
+### Project diagnostics on save (development)
+
+Use a local M14 `one-hdl-lsp` and a trusted workspace. Make the compilers
+available on the server host and export `ONE_HDL_LSP_TOOLS=slang,iverilog`
+in the environment used by Zed. Restart Zed after changing the environment.
+Choose the compilers in Zed settings. This example selects only the shared
+server for HDL to avoid duplicate diagnostics from independent servers.
+
+```json
+{
+  "languages": {
+    "Verilog": { "language_servers": ["one-hdl"] },
+    "SystemVerilog": { "language_servers": ["one-hdl"] }
+  },
+  "lsp": {
+    "one-hdl": {
+      "settings": { "projectDiagnostics": ["slang", "iverilog"] }
+    }
+  }
+}
+```
+
+Only selected and host-allowed tools run on save. The list is empty by default.
+`verilator` is also supported. Use Slang and a unique top for multi-library
+projects. The server reads `files.f` or the configured project input, includes
+indexed unsaved buffers and clears stale results on edits. It preserves
+syntax diagnostics when replacing compiler results. Use host PATH or absolute
+`ONE_HDL_SLANG`, `ONE_HDL_IVERILOG` and `ONE_HDL_VERILATOR` overrides.
+This mode runs local tools with host permissions and does not install them.
+
 ### Project indexing
 
 One HDL indexes Verilog and SystemVerilog modules under the local workspace

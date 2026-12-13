@@ -24,6 +24,23 @@ The local [counter example](../demo/chisel/Counter.scala) and [Zed tasks](../.ze
 exercise the Chisel-to-SystemVerilog workflow. Run `node scripts/check-chisel.mjs`
 with Scala CLI to compile the default snippet expansions.
 
+## M14 project diagnostics
+
+The local Core and BSV grammar revisions are both `c5110f0`, including
+the Scala fixes from `a7ba293`. The extension passes selected compiler
+IDs through initialization options and retains the server host allowlist.
+The server owns snapshot validation, compiler selection and LSP publishing.
+See [configuration](../README.md#project-diagnostics-on-save-development).
+
+On macOS arm64, 2026-12-13, eight extension tests, Clippy, manifest checks,
+native server probes and the WASM build passed. An isolated Zed 1.32.0
+session using local grammars negotiated save notifications with
+`projectDiagnostics: ["slang"]` and synchronized `chip.sv`. Core's
+[protocol test](../core/crates/hdl-lsp/tests/diagnostics_smoke.py) covered
+real Slang output, multi-root invalidation and cancellation. Visual verification
+of editor annotations after a save is pending. The revision is local only.
+
+
 ## M10 desktop verification
 
 On 2026-12-13, Zed 1.32.0 on macOS arm64 ran the local WASM extension,

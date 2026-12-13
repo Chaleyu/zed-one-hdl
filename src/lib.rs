@@ -53,6 +53,18 @@ impl zed::Extension for OneHDLExtension {
         }
     }
 
+    fn language_server_initialization_options(
+        &mut self,
+        id: &LanguageServerId,
+        worktree: &Worktree,
+    ) -> zed::Result<Option<zed::serde_json::Value>> {
+        if id.as_ref() != "one-hdl" {
+            return Ok(None);
+        }
+        let settings = zed::settings::LspSettings::for_worktree("one-hdl", worktree)?;
+        Ok(core_options(settings))
+    }
+
     fn language_server_command(
         &mut self,
         language_server_id: &LanguageServerId,
@@ -84,7 +96,10 @@ impl zed::Extension for OneHDLExtension {
                     .which("one-hdl-lsp")
                     .ok_or("one-hdl-lsp not found in PATH. Build the pinned One HDL core and add core/target/release to Zed’s PATH")?,
                 args: Vec::new(),
-                env: Vec::new(),
+                // Workspace settings can select only tools allowed by the host.
+                env: worktree.shell_env().into_iter().filter(|(key, _)| {
+                    matches!(key.as_str(), "ONE_HDL_LSP_TOOLS" | "ONE_HDL_SLANG" | "ONE_HDL_IVERILOG" | "ONE_HDL_VERILATOR")
+                }).collect(),
             }),
             "bsv" => Ok(zed::Command {
                 command: worktree
@@ -99,3 +114,50 @@ impl zed::Extension for OneHDLExtension {
 }
 
 zed::register_extension!(OneHDLExtension);
+
+fn core_options(settings: zed::settings::LspSettings) -> Option<zed::serde_json::Value> {
+    let Some(tools) = settings
+        .settings
+        .as_ref()
+        .and_then(|v| v.get("projectDiagnostics"))
+        .and_then(|v| v.as_array())
+    else {
+        return settings.initialization_options;
+    };
+    let mut options = settings
+        .initialization_options
+        .unwrap_or_else(|| zed::serde_json::json!({}));
+    let mut selected = Vec::new();
+    for name in tools.iter().filter_map(|value| value.as_str()) {
+        if matches!(name, "slang" | "iverilog" | "verilator") && !selected.contains(&name) {
+            selected.push(name);
+        }
+    }
+    options.as_object_mut()?.insert(
+        "projectDiagnostics".into(),
+        zed::serde_json::json!(selected),
+    );
+    Some(options)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn compiler_settings_are_data_only() {
+        assert_eq!(core_options(Default::default()), None);
+        let options = core_options(zed::settings::LspSettings {
+            initialization_options: Some(zed::serde_json::json!({"fileLists":["sources.f"]})),
+            settings: Some(
+                zed::serde_json::json!({"projectDiagnostics":["slang","-f","slang","iverilog",false],"args":["--version"]}),
+            ),
+            ..Default::default()
+        });
+        assert_eq!(
+            options,
+            Some(
+                zed::serde_json::json!({"fileLists":["sources.f"],"projectDiagnostics":["slang","iverilog"]})
+            )
+        );
+    }
+}
