@@ -48,7 +48,7 @@ commit = "e88937e66adc3ee7be0bfe40b7e937eafe4212bb"
 
 [grammars.bsv]
 repository = "https://github.com/Chaleyu/one-hdl-core"
-commit = "fbb5caa8161f9fc7c5a515be4ee6b5e40732350d"
+commit = "2677d48f0facfec93fddb404ffd02920c5570ea0"
 path = "grammars/tree-sitter-bsv"
 
 [grammars.vhdl]
