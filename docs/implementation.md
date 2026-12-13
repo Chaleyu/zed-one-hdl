@@ -24,6 +24,22 @@ The local [counter example](../demo/chisel/Counter.scala) and [Zed tasks](../.ze
 exercise the Chisel-to-SystemVerilog workflow. Run `node scripts/check-chisel.mjs`
 with Scala CLI to compile the default snippet expansions.
 
+## M15 VHDL and Bluespec project diagnostics
+
+Core and the BSV grammar now use local revision `4e5d532`. VHDL and
+Bluespec opt in to the unified server. The existing standalone BSV server
+remains available. The host allowlist and selected tools must both include
+the compiler. See [settings and manifests](../README.md#project-diagnostics-on-save-development).
+
+On macOS arm64, the extension tests, Clippy, `cargo xtask check`, native
+probes and WASM build passed. An isolated desktop session opened both
+languages with `ghdl` and `bsc` enabled and negotiated save notifications.
+A test relay sent synthetic save notifications after open and observed
+both compiler sources in the diagnostics sent to Zed. The
+[protocol suite](../core/crates/hdl-lsp/tests/compilers_smoke.py) also
+ran with GHDL 6.1.0 and BSC 2026.07.1. Visual annotations after an actual
+keyboard save, remote hosts, Linux and Windows remain unverified.
+
 ## M14 project diagnostics
 
 The local Core and BSV grammar revisions are both `c5110f0`, including

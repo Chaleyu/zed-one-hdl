@@ -98,7 +98,7 @@ impl zed::Extension for OneHDLExtension {
                 args: Vec::new(),
                 // Workspace settings can select only tools allowed by the host.
                 env: worktree.shell_env().into_iter().filter(|(key, _)| {
-                    matches!(key.as_str(), "ONE_HDL_LSP_TOOLS" | "ONE_HDL_SLANG" | "ONE_HDL_IVERILOG" | "ONE_HDL_VERILATOR")
+                    matches!(key.as_str(), "ONE_HDL_LSP_TOOLS" | "ONE_HDL_SLANG" | "ONE_HDL_IVERILOG" | "ONE_HDL_VERILATOR" | "ONE_HDL_GHDL" | "ONE_HDL_BSC")
                 }).collect(),
             }),
             "bsv" => Ok(zed::Command {
@@ -129,7 +129,9 @@ fn core_options(settings: zed::settings::LspSettings) -> Option<zed::serde_json:
         .unwrap_or_else(|| zed::serde_json::json!({}));
     let mut selected = Vec::new();
     for name in tools.iter().filter_map(|value| value.as_str()) {
-        if matches!(name, "slang" | "iverilog" | "verilator") && !selected.contains(&name) {
+        if matches!(name, "slang" | "iverilog" | "verilator" | "ghdl" | "bsc")
+            && !selected.contains(&name)
+        {
             selected.push(name);
         }
     }
@@ -149,14 +151,14 @@ mod tests {
         let options = core_options(zed::settings::LspSettings {
             initialization_options: Some(zed::serde_json::json!({"fileLists":["sources.f"]})),
             settings: Some(
-                zed::serde_json::json!({"projectDiagnostics":["slang","-f","slang","iverilog",false],"args":["--version"]}),
+                zed::serde_json::json!({"projectDiagnostics":["slang","-f","slang","iverilog","ghdl","bsc","bsc",false],"args":["--version"]}),
             ),
             ..Default::default()
         });
         assert_eq!(
             options,
             Some(
-                zed::serde_json::json!({"fileLists":["sources.f"],"projectDiagnostics":["slang","iverilog"]})
+                zed::serde_json::json!({"fileLists":["sources.f"],"projectDiagnostics":["slang","iverilog","ghdl","bsc"]})
             )
         );
     }

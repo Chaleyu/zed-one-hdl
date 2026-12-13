@@ -94,8 +94,8 @@ if (!grammar.includes(`commit = "${pin}"`) || !grammar.includes('path = "grammar
   fail("BSV grammar must use the shared core revision");
 }
 const structural = manifest.split("[language_servers.one-hdl]")[1]?.split("\n\n")[0];
-if (!structural?.includes('opt_in_languages = ["Scala"]'))
-  fail("only Scala should require explicit opt-in on the shared HDL server");
+if (!structural?.includes('opt_in_languages = ["Scala", "VHDL", "Bluespec SystemVerilog"]'))
+  fail("Scala, VHDL and Bluespec should require explicit opt-in on the shared HDL server");
 if (!structural?.includes('"Scala"') || !structural.includes('"Verilog"') || !structural.includes('"SystemVerilog"'))
   fail("Scala and generated RTL must share the One HDL server");
 if (manifest.includes("[grammars.scala]")) fail("Keep the Scala grammar with the Scala extension");

@@ -201,8 +201,8 @@ The unified binary also accepts BSV documents. The extension retains the existin
 
 ### Project diagnostics on save (development)
 
-Use a local M14 `one-hdl-lsp` and a trusted workspace. Make the compilers
-available on the server host and export `ONE_HDL_LSP_TOOLS=slang,iverilog`
+Use a local M15 `one-hdl-lsp` and a trusted workspace. Make the compilers
+available on the server host and export `ONE_HDL_LSP_TOOLS=slang,iverilog,ghdl,bsc`
 in the environment used by Zed. Restart Zed after changing the environment.
 Choose the compilers in Zed settings. This example selects only the shared
 server for HDL to avoid duplicate diagnostics from independent servers.
@@ -211,11 +211,13 @@ server for HDL to avoid duplicate diagnostics from independent servers.
 {
   "languages": {
     "Verilog": { "language_servers": ["one-hdl"] },
-    "SystemVerilog": { "language_servers": ["one-hdl"] }
+    "SystemVerilog": { "language_servers": ["one-hdl"] },
+    "VHDL": { "language_servers": ["one-hdl"] },
+    "Bluespec SystemVerilog": { "language_servers": ["one-hdl"] }
   },
   "lsp": {
     "one-hdl": {
-      "settings": { "projectDiagnostics": ["slang", "iverilog"] }
+      "settings": { "projectDiagnostics": ["slang", "iverilog", "ghdl", "bsc"] }
     }
   }
 }
@@ -223,11 +225,20 @@ server for HDL to avoid duplicate diagnostics from independent servers.
 
 Only selected and host-allowed tools run on save. The list is empty by default.
 `verilator` is also supported. Use Slang and a unique top for multi-library
-projects. The server reads `files.f` or the configured project input, includes
+SV projects. The server reads `files.f` or the configured project input, includes
 indexed unsaved buffers and clears stale results on edits. It preserves
 syntax diagnostics when replacing compiler results. Use host PATH or absolute
 `ONE_HDL_SLANG`, `ONE_HDL_IVERILOG` and `ONE_HDL_VERILATOR` overrides.
 This mode runs local tools with host permissions and does not install them.
+
+For VHDL and Bluespec, explicitly select `one-hdl` as above. Keep only one
+Bluespec server active. GHDL reads `vhdl.f` in analysis order, with `-work util`
+or `-work work` on its own line to switch libraries. BSC reads `bsv.f` and
+searches the listed package directories in first-use order. Use a separate
+line such as `-D WIDTH=8` for each macro. List one relative source path per
+line and save the manifest. Without a list, Core scans that language in
+path order. Use PATH or the absolute `ONE_HDL_GHDL` and `ONE_HDL_BSC`
+overrides. Both run in temporary directories and skip simulation.
 
 ### Project indexing
 
