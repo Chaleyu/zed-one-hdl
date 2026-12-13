@@ -1,7 +1,7 @@
 id = "one-hdl"
 name = "One HDL"
 description = "Verilog, SystemVerilog, BSV, VHDL, Tcl, and XDC syntax; Verilog/SV/BSV language servers, HDL and Chisel snippets, and formatting."
-version = "0.8.2"
+version = "0.9.3"
 schema_version = 1
 authors = ["one-hdl contributors"]
 repository = "https://github.com/Chaleyu/zed-one-hdl"
@@ -46,7 +46,7 @@ commit = "e88937e66adc3ee7be0bfe40b7e937eafe4212bb"
 
 [grammars.bsv]
 repository = "https://github.com/Chaleyu/one-hdl-core"
-commit = "de606dc0c600430c6ba7ed308cae7773d4863640"
+commit = "d1afe9d93a8cf27fe963feafa86403efef131e04"
 path = "crates/bsv-grammar"
 
 [grammars.vhdl]

@@ -124,3 +124,21 @@ leaving migration of an existing user's extension state untested.
 include edges, open overlays and 100 comparisons against a cold index. The
 PATH check rejected a missing executable and an older version in separate
 temporary directories. Run `cargo xtask queries` for the language queries.
+
+## 0.9.3 validation
+
+Core `d1afe9d` supplies both native servers and the pinned BSV grammar.
+`cargo xtask check`, `cargo xtask queries` and `scripts/build.sh` passed on
+macOS arm64. `one-hdl-lsp --project demo/blink.v` saw both demo sources and
+the instance reference. The shared smoke suite checks include, import and
+instance witnesses, duplicate definitions and dynamic UVM warnings.
+
+Run `python3 core/scripts/build.py target/platform` and then
+`node scripts/platform-report.mjs` after building the native servers.
+The local report verifies the core binary, license notices, protocol versions
+and BSV command. CI builds that report separately for each host.
+
+Cross-file edits remain unavailable through this adapter. A real Zed session
+did not verify accepting, declining and undoing a multi-file WorkspaceEdit in
+this candidate. Use the read-only project report and inspect changes manually.
+The prior host observations above apply to 0.8.2 only.

@@ -8,7 +8,7 @@ servers support BSV editing and offer module navigation, instance generation,
 and port completion for Verilog and SystemVerilog. Verible and Slang provide formatting
 and semantic analysis.
 
-Version 0.8.2 shares [One HDL Core](https://github.com/Chaleyu/one-hdl-core)
+Version 0.9.3 shares [One HDL Core](https://github.com/Chaleyu/one-hdl-core)
 with the VS Code extension. The Zed extension ID changes from `zen-verilog` to
 `one-hdl`. Disable the old extension and install the new one. If your language
 settings list servers explicitly, include `one-hdl` to use structural navigation.
@@ -55,7 +55,7 @@ node scripts/check-servers.mjs
 Start Zed with this PATH or configure the same location in its shell environment.
 The extension and core use separate Cargo lockfiles. Run **One HDL: Verify
 server versions on PATH** in this checkout to check the paths inherited by a Zed
-task. Both commands must report 0.8.2. The check also requires structure and
+task. Both commands must report 0.9.3. The check also requires structure and
 project protocol v1. If the paths are stale, put this build first on PATH and
 restart Zed. The check neither installs nor replaces any binaries. The WASM
 adapter itself uses Zed's executable lookup and cannot run this Node.js check.
@@ -229,6 +229,21 @@ remain unresolved. Inspect the file list for duplicate modules.
 References cover module types. Hierarchy follows syntactic instances without macro
 expansion, generate evaluation or elaboration. Overlapping servers can report
 duplicate diagnostics.
+
+## Project evidence in 0.9.3
+
+Run `one-hdl-lsp --project rtl/leaf.sv` in the root to preview saved test
+impact. The checkout also supplies **One HDL: Preview saved test impact for
+current file** in `.zed/tasks.json`. Use `testImpact.matches` to review the path
+to each candidate. If `broaden` is true, run a wider regression. Conditional
+macros, dynamic UVM, limits and incomplete inputs can hide dependencies.
+No simulator starts from this task. The CLI uses `files.f` or disk discovery,
+so custom editor-only lists must be reconciled first.
+
+`sourceDigests` and `referenceCandidates` expose the structural inputs and
+instance sites. Use Slang for compiled semantics. Cross-file rename and port
+changes remain read-only in Zed until preview, rejection and undo can be
+verified there. Existing single-file connection actions are unchanged.
 
 ## BSV grammar and LSP
 

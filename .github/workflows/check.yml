@@ -31,12 +31,16 @@ jobs:
         run: |
           $env:PATH = (Resolve-Path core/target/release).Path + [IO.Path]::PathSeparator + $env:PATH
           node scripts/check-servers.mjs
+      - name: Record version, service probes, notices and binary hashes
+        shell: pwsh
+        run: |
+          python core/scripts/build.py target/platform
+          node scripts/platform-report.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: one-hdl-${{ matrix.os }}
           if-no-files-found: error
           path: |
-            core/target/release/one-hdl-lsp
-            core/target/release/one-hdl-lsp.exe
+            target/platform/
             core/target/release/bsv-lsp
             core/target/release/bsv-lsp.exe

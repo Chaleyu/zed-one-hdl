@@ -1,5 +1,11 @@
 [
   {
+    "label": "One HDL: Preview saved test impact for current file",
+    "command": "one-hdl-lsp",
+    "args": ["--project", "$ZED_FILE"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
     "label": "One HDL: Verify server versions on PATH",
     "command": "node",
     "args": ["scripts/check-servers.mjs"],
