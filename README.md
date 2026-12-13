@@ -201,7 +201,7 @@ The unified binary also accepts BSV documents. The extension retains the existin
 
 ### Project diagnostics on save (development)
 
-Use a local M15 `one-hdl-lsp` and a trusted workspace. Make the compilers
+Use a local M16 `one-hdl-lsp` and a trusted workspace. Make the compilers
 available on the server host and export `ONE_HDL_LSP_TOOLS=slang,iverilog,ghdl,bsc`
 in the environment used by Zed. Restart Zed after changing the environment.
 Choose the compilers in Zed settings. This example selects only the shared
@@ -239,6 +239,22 @@ line such as `-D WIDTH=8` for each macro. List one relative source path per
 line and save the manifest. Without a list, Core scans that language in
 path order. Use PATH or the absolute `ONE_HDL_GHDL` and `ONE_HDL_BSC`
 overrides. Both run in temporary directories and skip simulation.
+
+### Mixed HDL hierarchy (development)
+
+Enable `one-hdl` for all source languages as shown above. On an SV module,
+VHDL entity or architecture, or BSV module name, use the editor's incoming
+or outgoing call hierarchy. Unique structural matches can cross languages.
+Reopen the hierarchy after source edits. Compiler permissions are optional.
+The [mixed fixture](core/fixtures/mixed) has two paths to a Verilog leaf.
+
+Core detects one root-level Vivado XPR and reads design sources, libraries
+and top without invoking Vivado. Save the manifest first. If BSV sources
+are missing from the XPR, use `bsv.f`. Without an XPR, Core combines
+`files.f`, `vhdl.f` and `bsv.f` or disk discovery. Use
+`one-hdl-lsp --design --xpr chip.xpr --target simulation` for an explicit
+simulation view, unresolved references and cycle witnesses. Check vendor
+IP, port binding and elaboration separately.
 
 ### Project indexing
 

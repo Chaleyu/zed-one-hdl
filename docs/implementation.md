@@ -24,6 +24,23 @@ The local [counter example](../demo/chisel/Counter.scala) and [Zed tasks](../.ze
 exercise the Chisel-to-SystemVerilog workflow. Run `node scripts/check-chisel.mjs`
 with Scala CLI to compile the default snippet expansions.
 
+## M16 mixed design hierarchy
+
+The Core submodule and the BSV grammar share local revision `e9b281d`.
+The unified server resolves unique instance paths across Verilog/SV, VHDL
+and BSV from the active design snapshot. Library-qualified entities,
+architecture bodies, component instances, synthesized BSV modules and BVI
+wrappers have distinct edges. Package imports are separate dependencies.
+See the [sample and setup](../README.md#mixed-hdl-hierarchy-development).
+
+On macOS arm64 the [mixed protocol suite](../core/crates/hdl-lsp/tests/design_smoke.py)
+runs under `cargo xtask check`. The server probe also checks `OneHDLDesign`.
+An isolated Zed session synchronized the three source languages using the
+rebuilt BSV grammar. A relay injected standard call hierarchy requests on
+the session and received Bridge and mkWrapper under top. No BSV syntax
+diagnostics remained on the fixture. Visual verification of the hierarchy
+picker, vendor elaboration and remote platforms remains pending.
+
 ## M15 VHDL and Bluespec project diagnostics
 
 Core and the BSV grammar now use local revision `4e5d532`. VHDL and
