@@ -195,8 +195,9 @@ demo/top.sv
 
 Nested lists use `-f rtl/blocks.f` or `-F rtl/blocks.f`. Both resolve paths relative
 to the containing list. Use double or single quotes for spaces. The reader accepts
-`-v file.v`, whitespace-separated paths, and `#` or `//` comments. It ignores
-`+define+` and `+incdir+` options and does not expand shell variables. Each list
+`-v file.v`, whitespace-separated paths, and `#` or `//` comments. It records
+`+define+`, `+incdir+`, `-D` and `-I` options for the project model. Unsupported
+entries produce warnings. Shell variables are never expanded. Each list
 is read once, including when lists reference each other. Only regular files inside
 the corresponding workspace root are eligible.
 
@@ -223,7 +224,8 @@ open-document index. Only open files receive syntax diagnostics.
 
 The disk index accepts up to 4,096 sources, 2 MiB per source and 16 MiB total,
 plus 128 lists of up to 256 KiB each. Skipped files can generate log warnings.
-Resolution prefers the current document and then the first URI in sorted order.
+Resolution is scoped to the current root. Ambiguous structural definitions
+remain unresolved. Inspect the file list for duplicate modules.
 References cover module types. Hierarchy follows syntactic instances without macro
 expansion, generate evaluation or elaboration. Overlapping servers can report
 duplicate diagnostics.
@@ -358,6 +360,9 @@ for complementary snippets and the example workflow.
 - [Command feasibility matrix](docs/command-feasibility.csv)
 
 ## Zed integration check
+
+For 0.8.2 see the [isolated host results](docs/implementation.md#082-host-verification)
+for `one-hdl` alone and alongside Slang and Verible.
 
 Before the rename, the macOS integration check used Zed 1.32.0 with copies of the demo files and
 `zen-hdl` as the only Verilog and SystemVerilog server in the test project.
