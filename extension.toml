@@ -1,10 +1,10 @@
-id = "zen-verilog"
-name = "Zen Verilog"
+id = "one-hdl"
+name = "One HDL"
 description = "Verilog, SystemVerilog, BSV, VHDL, Tcl, and XDC syntax; Verilog/SV/BSV language servers, HDL and Chisel snippets, and formatting."
-version = "0.1.0"
+version = "0.7.0"
 schema_version = 1
-authors = ["zen-verilog contributors"]
-repository = "https://github.com/Chaleyu/zed-one-verilog"
+authors = ["one-hdl contributors"]
+repository = "https://github.com/Chaleyu/zed-one-hdl"
 snippets = ["./snippets/verilog.json", "./snippets/systemverilog.json", "./snippets/scala.json"]
 
 # Verible provides full-document and range formatting, diagnostics, definitions,
@@ -31,10 +31,9 @@ languages = ["Verilog", "SystemVerilog"]
 opt_in_languages = ["Verilog", "SystemVerilog"]
 
 # Structural navigation and instance generation across Verilog/SV projects.
-[language_servers.zen-hdl]
-name = "Zen HDL"
+[language_servers.one-hdl]
+name = "One HDL Core"
 languages = ["Verilog", "SystemVerilog"]
-opt_in_languages = ["Verilog", "SystemVerilog"]
 
 # BSV language server (local companion binary).
 [language_servers.bsv]
@@ -46,8 +45,8 @@ repository = "https://github.com/gmlarumbe/tree-sitter-systemverilog"
 commit = "e88937e66adc3ee7be0bfe40b7e937eafe4212bb"
 
 [grammars.bsv]
-repository = "https://github.com/Chaleyu/zed-one-verilog"
-commit = "e578fffdda702047bc3e61a6b90be76da5fe151c"
+repository = "https://github.com/Chaleyu/one-hdl-core"
+commit = "4f3ded3b25ddf4f4da056eb714fce8d562fddd98"
 path = "crates/bsv-grammar"
 
 [grammars.vhdl]

@@ -11,7 +11,7 @@ fn manifest_dir() -> PathBuf {
 fn extension_manifest_declares_verilog_and_systemverilog() {
     let manifest = fs::read_to_string(manifest_dir().join("extension.toml")).unwrap();
 
-    assert!(manifest.contains("id = \"zen-verilog\""));
+    assert!(manifest.contains("id = \"one-hdl\""));
     assert!(manifest.contains("languages = [\"Verilog\", \"SystemVerilog\"]"));
     let snippets = manifest
         .lines()
@@ -113,7 +113,7 @@ fn snippets_are_valid_zed_snippet_files() {
 
 #[test]
 fn language_server_binary_paths_stay_inside_the_extension_directory() {
-    use zen_verilog::language_server::{
+    use one_hdl::language_server::{
         slang::Slang, svls::Svls, verible::Verible, veridian::Veridian, LanguageServer,
     };
 

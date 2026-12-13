@@ -1,8 +1,8 @@
 # Zed 扩展能力边界
 
 > 基线：本机 Zed 1.30.2；`zed_extension_api` 0.7.0；参考 Zed main 分支的 manifest、extension host、WIT 与文档。
-> 目的：给出“zen-verilog 能做什么/不能做什么”的宿主级证据，避免把实现难度误判为可行性。
-> **范围：zen-verilog 只覆盖 Verilog / SystemVerilog；VHDL 相关能力不在本方案范围。**
+> 目的：给出“one-hdl 能做什么/不能做什么”的宿主级证据，避免把实现难度误判为可行性。
+> **范围：one-hdl 只覆盖 Verilog / SystemVerilog；VHDL 相关能力不在本方案范围。**
 > 更新：后续新增 BSV、VHDL、Tcl、XDC 的 grammar 级识别与高亮；VHDL 的工程/校验能力仍不在范围内。
 
 ## 1. 结论先行
@@ -13,13 +13,13 @@ Zed 扩展是 **声明式语言扩展 + 受限 WASM 逻辑 + 外部进程** 的�
 - 能执行：语言服务器命令、受限的 `process::Command`、下载文件、安装 npm 包（均受 capabilities 约束）。
 - 不能执行：注册命令面板项、创建 TreeView/Webview/Panel、贡献设置/快捷键/菜单、直接写文件、读目录、监听文件、写剪贴板、创建自定义诊断集合。
 
-因此：**one-verilog 的编辑核心可以迁移，工作流外壳不能。**
+因此：**one-hdl 的编辑核心可以迁移，工作流外壳不能。**
 
 ## 2. `extension.toml` 能声明什么
 
 Zed main 的 `ExtensionManifest` 字段（`crates/extension/src/extension_manifest.rs`）：
 
-| 字段 | 用途 | 对 one-verilog 的意义 |
+| 字段 | 用途 | 对 one-hdl 的意义 |
 |---|---|---|
 | `id` / `name` / `version` / `schema_version` | 扩展元数据 | 必需 |
 | `description` / `repository` / `authors` | 元数据 | 必需 |
@@ -158,18 +158,18 @@ Zed 任务来源：
 |---|---|---|
 | Slash command | 在 Agent 面板运行，返回文本/分段 | 不是编辑器命令；不能直接改 buffer |
 | MCP context server | 向 Agent 暴露 tools/resources | 需要 Agent 调用；不是命令面板 |
-| DAP | 调试适配器/locator | one-verilog 没有对应功能；可选 |
+| DAP | 调试适配器/locator | one-hdl 没有对应功能；可选 |
 | Language model provider | 模型提供方 | 非重点 |
 
 ## 9. 信任、远程、多根
 
-- **Restricted Mode**：未信任 worktree 时，Zed 不解析项目 settings、不应用项目任务、不安装/启动语言服务器/MCP。one-verilog 的受限工作区行为可大致对齐。
-- **Remote**：Zed 远程开发把扩展传播到远端，LSP/任务/终端在远端执行；本地只跑 UI/Tree-sitter。one-verilog 的 remote 语义可对齐。
+- **Restricted Mode**：未信任 worktree 时，Zed 不解析项目 settings、不应用项目任务、不安装/启动语言服务器/MCP。one-hdl 的受限工作区行为可大致对齐。
+- **Remote**：Zed 远程开发把扩展传播到远端，LSP/任务/终端在远端执行；本地只跑 UI/Tree-sitter。one-hdl 的 remote 语义可对齐。
 - **多根**：`Worktree` 维度存在，LSP 按 worktree 启动；扩展可拿到 root_path。但扩展全局状态、CLI 需要自己按根隔离。
 
 ## 10. 硬边界清单
 
-| 能力 | Zed 是否提供 | 影响的 one-verilog 功能 |
+| 能力 | Zed 是否提供 | 影响的 one-hdl 功能 |
 |---|---|---|
 | 命令面板注册 | 否 | 62 个 `hdlToolkit.*` 命令 |
 | 编辑器右键菜单/标题栏按钮 | 否 | Generate/Copy/Insert、UCF 保存 |
@@ -185,7 +185,7 @@ Zed 任务来源：
 | 动态任务提供 | 否（仅静态语言 tasks.json）| 按工程生成任务 |
 | `vscode.lm` 等价 | 否（用 MCP/Agent）| Copilot projectContext |
 
-## 11. 对 zen-verilog 的直接推论
+## 11. 对 one-hdl 的直接推论
 
 1. **语言层可以做得很像**：语法、snippets、LSP、格式化、诊断都能原生。
 2. **工程层必须外置**：索引、生成、校验、Vivado/UCF/波形都需要 Node LSP/CLI。

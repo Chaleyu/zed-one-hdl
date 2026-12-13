@@ -1,13 +1,13 @@
 [package]
-name = "zen-verilog"
-version = "0.1.0"
-authors = ["zen-verilog contributors"]
+name = "one-hdl"
+version = "0.7.0"
+authors = ["one-hdl contributors"]
 edition = "2021"
 license = "MIT OR Apache-2.0"
 publish = false
 
 [lib]
-name = "zen_verilog"
+name = "one_hdl"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
@@ -16,6 +16,6 @@ zed_extension_api = "0.7.0"
 
 [workspace]
 resolver = "2"
-members = ["crates/hdl-core", "crates/hdl-verilog", "crates/bsv-lsp", "crates/bsv-grammar", "crates/xtask"]
+members = ["crates/xtask"]
 default-members = ["."]
-exclude = ["scripts/queries"]
+exclude = ["scripts/queries", "core"]

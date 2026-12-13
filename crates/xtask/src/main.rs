@@ -24,9 +24,31 @@ fn main() -> Result {
         Some("check") => {
             run("node", &["scripts/verify.mjs"])?;
             run("cargo", &["test", "--locked", "--workspace"])?;
-            run("cargo", &["build", "--locked", "-p", "bsv-lsp", "--bins"])?;
-            for test in ["smoke", "hdl_smoke", "project_smoke"] {
-                run(python, &[&format!("crates/bsv-lsp/tests/{test}.py")])?;
+            run(
+                "cargo",
+                &[
+                    "test",
+                    "--locked",
+                    "--workspace",
+                    "--manifest-path",
+                    "core/Cargo.toml",
+                ],
+            )?;
+            run(
+                "cargo",
+                &[
+                    "build",
+                    "--locked",
+                    "--manifest-path",
+                    "core/Cargo.toml",
+                    "--bins",
+                ],
+            )?;
+            for test in ["smoke", "hdl_smoke", "project_smoke", "structure_smoke"] {
+                run(
+                    python,
+                    &[&format!("core/crates/one-hdl-lsp/tests/{test}.py")],
+                )?;
             }
             run(
                 "cargo",
@@ -41,8 +63,17 @@ fn main() -> Result {
         }
         Some("queries") => run(python, &["scripts/check-queries.py"]),
         Some("bench") => {
-            run("cargo", &["build", "--locked", "-p", "bsv-lsp", "--bins"])?;
-            run(python, &["crates/bsv-lsp/tests/benchmark.py"])
+            run(
+                "cargo",
+                &[
+                    "build",
+                    "--locked",
+                    "--manifest-path",
+                    "core/Cargo.toml",
+                    "--bins",
+                ],
+            )?;
+            run(python, &["core/crates/one-hdl-lsp/tests/benchmark.py"])
         }
         Some("lint") if args.len() > 2 => {
             let tool = &args[1];

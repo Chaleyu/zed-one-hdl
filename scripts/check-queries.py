@@ -13,9 +13,9 @@ def git(directory, *args):
 manifest = tomllib.loads((root / "extension.toml").read_text())
 for name, spec in manifest["grammars"].items():
     if name == "bsv":
-        if spec["repository"] != manifest["repository"] or spec.get("path") != "crates/bsv-grammar":
+        if spec["repository"] != "https://github.com/Chaleyu/one-hdl-core" or spec.get("path") != "crates/bsv-grammar":
             raise SystemExit("BSV grammar must use the workspace source")
-        if git(root, "diff", "--name-only", spec["commit"], "--", spec["path"] + "/src"):
+        if git(root / "core", "rev-parse", "HEAD") != spec["commit"]:
             raise SystemExit("BSV parser differs from the Zed pin")
         continue
     directory = root / "grammars" / name

@@ -1,5 +1,5 @@
 id,title,category,zed_mechanism,level,verdict,effort,notes
-hdlToolkit.restartLanguageServices,Restart Language Services,语言服务,Zed editor::RestartLanguageServer,L4,A,S,按服务器重启；one-verilog 按根/语言族批量重启的语义需额外编排
+hdlToolkit.restartLanguageServices,Restart Language Services,语言服务,Zed editor::RestartLanguageServer,L4,A,S,按服务器重启；one-hdl 按根/语言族批量重启的语义需额外编排
 hdlToolkit.showLog,Show Log,宿主/日志,Zed zed::OpenLog,L4,A,S,打开 Zed 日志，不是扩展输出通道
 hdlToolkit.validation.showReport,Show Diagnostics Report,校验,CLI 生成报告 + 编辑器/终端查看,L2,C,M,Zed 无 Problems 导出 API
 hdlToolkit.validation.createBaseline,Create Diagnostics Baseline,校验,CLI 写 baseline JSON,L2,C,M,需定义跨 LSP/CLI 的稳定诊断键

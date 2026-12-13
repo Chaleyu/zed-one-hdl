@@ -4,19 +4,19 @@ Baseline: [`someone13574/zed-verilog-extension`](https://github.com/someone13574
 
 ## What changed
 
-| Area | Upstream | zen-verilog |
+| Area | Upstream | one-hdl |
 |---|---|---|
 | Language IDs | `SystemVerilog` handled `.v`, `.vh`, `.sv`, `.svh` | `Verilog` handles `.v/.vh/.vl`; `SystemVerilog` handles `.sv/.svh`; `Bluespec SystemVerilog` handles `.bsv`; `VHDL` handles `.vhd/.vhdl`; `Tcl` handles `.tcl`; `XDC` handles `.xdc` |
 | Queries | `languages/systemverilog` only | `languages/verilog` has its own copies of highlights/brackets/indents/outline/injections; `languages/bsv` uses the independent bsv-grammar query; `languages/vhdl`, `languages/tcl`, `languages/xdc` add highlighting and brackets |
 | Snippets | none | 14 Verilog + 14 SystemVerilog + 10 Chisel snippets for Scala, registered in `extension.toml` |
-| Default servers | all four declared; upstream README says slang only | `verible` + `slang` default; `veridian`/`svls` opt-in |
+| Default servers | all four declared; upstream README says slang only | `one-hdl` + `verible` + `slang` default; `veridian`/`svls` opt-in |
 | Verible args | indentation + optional lint rules | adds `--lsp_enable_hover`; only passes `--rules_config` when `.rules.verible_lint` exists |
 | Downloads | tar/zip extraction only | sets executable bit on Unix after download |
-| Grammars | one SystemVerilog grammar | systemverilog, independent bsv (`crates/bsv-grammar`), vhdl (`alemuller/tree-sitter-vhdl`), tcl (`tree-sitter/tree-sitter-tcl`) |
+| Grammars | one SystemVerilog grammar | systemverilog, independent bsv (`core/crates/bsv-grammar`), vhdl (`alemuller/tree-sitter-vhdl`), tcl (`tree-sitter/tree-sitter-tcl`) |
 | Tests | network release-asset tests | host-side manifest/language/snippet/path tests; `scripts/verify.mjs` for local checks |
 
 For Chisel and ChipSel projects, the Scala extension owns Scala file associations
-and Metals. Zen Verilog contributes only `snippets/scala.json` to Scala buffers.
+and Metals. One HDL contributes only `snippets/scala.json` to Scala buffers.
 The local [counter example](../demo/chisel/Counter.scala) and [Zed tasks](../.zed/tasks.json)
 exercise the Chisel-to-SystemVerilog workflow. Run `node scripts/check-chisel.mjs`
 with Scala CLI to compile the default snippet expansions.
@@ -56,9 +56,9 @@ The extension cannot contribute this setting; Zed language settings are user-own
   file and restart Zed. `rust-toolchain.toml` pins the channel and the `wasm32-wasip2` target.
 - Snippets, grammar outline, diagnostics, completion, and hover were verified in Zed 1.31.0. Formatting still requires the user to select `"formatter": "language_server"`; that host path has not yet been exercised.
 - VHDL, Tcl, and XDC are highlighting-only. No snippets, language server, or formatter is registered for them.
-- BSV uses the independent `bsv-grammar` (MIT) plus `bsv-lsp` (MIT). Both packages are workspace members. The manifest pins a commit of this repository with `path = "crates/bsv-grammar"`.
+- BSV uses the independent `bsv-grammar` (MIT) plus `bsv-lsp` (MIT). Both packages are shared core workspace members. The manifest pins the core submodule commit with `path = "crates/bsv-grammar"`.
 - `bsv-lsp` is a syntax-aware companion, not a compiler: diagnostics are syntax-only; definition lookup is name-based across open documents; rename/references/formatting are not implemented.
-- BSV grammar coverage is a core MVP, not all 299 official BNF rules; see `crates/bsv-grammar/README.md`.
+- BSV grammar coverage is a core MVP, not all 299 official BNF rules; see `core/crates/bsv-grammar/README.md`.
 
 ## Verification
 
@@ -80,14 +80,18 @@ with `zed: install dev extension` against the project checkout and Zed rebuilt t
 | `.v` association | `blink.v` reports **Verilog** in the status bar |
 | `.sv` association | `top.sv` reports **SystemVerilog** in the status bar |
 | `.bsv` association | `test.bsv` reports **Bluespec SystemVerilog** in the status bar; independent grammar highlighting is active |
-| BSV LSP | `bsv-lsp` starts from `PATH`; malformed input shows `Unexpected BSV syntax`; symbols/completion/hover/definition verified by `crates/bsv-lsp/tests/smoke.py` |
+| BSV LSP | `bsv-lsp` starts from `PATH`; malformed input shows `Unexpected BSV syntax`; symbols/completion/hover/definition verified by `core/crates/one-hdl-lsp/tests/smoke.py` |
 | `.vhd` association | `test.vhdl` reports **VHDL** in the status bar; keywords/types are highlighted |
 | `.tcl` association | `test.tcl` reports **Tcl** in the status bar; commands and strings are highlighted |
 | `.xdc` association | `test.xdc` reports **XDC** in the status bar; Tcl commands are highlighted |
 | Tree-sitter outline | `cmd-shift-o` lists `module top` and `blink u_blink` |
 | Snippets | Typing `mod` in a Verilog buffer offers `Module` / `mod` with the description `Insert a Verilog module.` |
-| Verible | Downloaded to `extensions/work/zen-verilog/verible-v0.0-4080-ga0a8d8eb-macOS` and started with `--lsp_enable_hover --indentation_spaces 4`; diagnostics appear in the editor |
-| slang | Downloaded to `extensions/work/zen-verilog/slang-server`, started in the worktree, and supplies completion/hover |
+| Verible | Downloaded to `extensions/work/one-hdl/verible-v0.0-4080-ga0a8d8eb-macOS` and started with `--lsp_enable_hover --indentation_spaces 4`; diagnostics appear in the editor |
+| slang | Downloaded to `extensions/work/one-hdl/slang-server`, started in the worktree, and supplies completion/hover |
 | Formatting | Verible returns `documentFormatting` and `rangeFormatting` edits in a direct LSP probe; Zed's editor command still requires the user setting below and was not exercised |
 
 Formatting is intentionally not forced by the extension; see the README for the required language setting.
+
+## Shared core in 0.7.0
+
+The default `one-hdl` adapter resolves `one-hdl-lsp` on PATH. The native service and the BSV grammar live in the pinned core submodule. Zed retains its extension WASM, language queries and snippets. Slang and Verible continue to provide semantic analysis and formatting.

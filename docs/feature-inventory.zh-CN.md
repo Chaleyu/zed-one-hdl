@@ -1,8 +1,8 @@
-# one-verilog 功能面清单
+# one-hdl 功能面清单
 
-> 用途：为 zen-verilog 的可行性评估提供“功能面底稿”。数据来自本机 `../one-verilog` 的 `package.json`、`package.nls.json`、`README.md`、`docs/` 与 `src/`。
-> 基线版本：one-verilog 0.1.0（2026-12-02）。README 的介绍滞后于 `package.json`/`src`；本清单以 manifest 与源码为准。
-> **范围：zen-verilog 只覆盖 Verilog / SystemVerilog。** 本清单已从目标范围剔除 VHDL 行，并在设置/后端统计中扣除 VHDL 专属项；上游 one-verilog 仍保留 VHDL 支持。
+> 用途：为 one-hdl 的可行性评估提供“功能面底稿”。数据来自本机 `../vscode-one-hdl` 的 `package.json`、`package.nls.json`、`README.md`、`docs/` 与 `src/`。
+> 基线版本：one-hdl 0.1.0（2026-12-02）。README 的介绍滞后于 `package.json`/`src`；本清单以 manifest 与源码为准。
+> **范围：one-hdl 只覆盖 Verilog / SystemVerilog。** 本清单已从目标范围剔除 VHDL 行，并在设置/后端统计中扣除 VHDL 专属项；上游 one-hdl 仍保留 VHDL 支持。
 > 更新：后续新增 BSV、VHDL、Tcl、XDC 的 grammar 级识别与高亮（仅编辑层，无专用 LSP/片段/格式化）；本清单的工程能力统计未计入这部分。
 
 ## 1. 总览
@@ -235,7 +235,7 @@
 | `activationEvents` | 60+：`workspaceContains:**/*.xpr`、`onView:*`、`onLanguage:*`、`onCommand:*`、`onLanguageModelTool:*` |
 | `menus` | `editor/context`、`editor/title`、`view/title` |
 | `keybindings` | 1 个：F7 跳转到树节点对应源码 |
-| `languageModelTools` | `one_verilog_project_context`（Copilot Chat 只读上下文）|
+| `languageModelTools` | `one_hdl_project_context`（Copilot Chat 只读上下文）|
 | `viewsContainers` | Waveform、Vivado Help 两个底部 Panel 容器 |
 | `jsonValidation` | `.jwave` → `resources/schemas/jwave.schema.json` |
 | `capabilities` | `untrustedWorkspaces`、`virtualWorkspaces` 声明 |
@@ -244,7 +244,7 @@
 
 ## 10. 行为契约（容易被低估）
 
-one-verilog 的功能不只是“能生成”，还包括：
+one-hdl 的功能不只是“能生成”，还包括：
 
 - **原子性**：生成文件用 exclusive-create；取消/失败不写；已有目标不替换。
 - **版本检查**：格式化、插入、保存前检查文档版本、选区、源文件内容哈希。

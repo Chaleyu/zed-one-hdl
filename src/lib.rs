@@ -7,14 +7,14 @@ use zed_extension_api::{self as zed};
 
 pub mod language_server;
 
-struct ZenVerilogExtension {
+struct OneHDLExtension {
     verible: Verible,
     veridian: Veridian,
     slang: Slang,
     svls: Svls,
 }
 
-impl ZenVerilogExtension {
+impl OneHDLExtension {
     /// Arguments shared by Verilog and SystemVerilog.
     ///
     /// Verible uses one language server for both languages. We keep the
@@ -40,7 +40,7 @@ impl ZenVerilogExtension {
     }
 }
 
-impl zed::Extension for ZenVerilogExtension {
+impl zed::Extension for OneHDLExtension {
     fn new() -> Self
     where
         Self: Sized,
@@ -79,10 +79,10 @@ impl zed::Extension for ZenVerilogExtension {
                 args: Vec::new(),
                 env: Vec::new(),
             }),
-            "zen-hdl" => Ok(zed::Command {
+            "one-hdl" => Ok(zed::Command {
                 command: worktree
-                    .which("zen-hdl-lsp")
-                    .ok_or("zen-hdl-lsp not found in PATH")?,
+                    .which("one-hdl-lsp")
+                    .ok_or("one-hdl-lsp not found in PATH")?,
                 args: Vec::new(),
                 env: Vec::new(),
             }),
@@ -98,4 +98,4 @@ impl zed::Extension for ZenVerilogExtension {
     }
 }
 
-zed::register_extension!(ZenVerilogExtension);
+zed::register_extension!(OneHDLExtension);

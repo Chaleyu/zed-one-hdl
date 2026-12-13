@@ -13,8 +13,11 @@ const manifest = read("extension.toml").replaceAll("\r\n", "\n");
 const cargo = read("Cargo.toml");
 const lib = read("src/lib.rs");
 
-if (!manifest.includes('id = "zen-verilog"')) fail("extension.toml id must be zen-verilog");
+if (!manifest.includes('id = "one-hdl"')) fail("extension.toml id must be one-hdl");
 else ok("extension id");
+if (!manifest.includes('name = "One HDL"')) fail("extension display name");
+const version = manifest.match(/^version = "(.+)"$/m)?.[1];
+if (!version || !cargo.includes('version = "' + version + '"')) fail("extension version mismatch");
 
 const languageConfigs = [
   ["verilog", '["v", "vh", "vl"]', "systemverilog"],
@@ -65,7 +68,7 @@ for (const server of ["verible", "slang", "veridian", "svls"]) {
   if (!manifest.includes(`[language_servers.${server}]`)) fail(`missing language server ${server}`);
   if (!lib.includes(`${server[0].toUpperCase()}${server.slice(1)}::LANGUAGE_SERVER_ID`)) fail(`src/lib.rs does not dispatch ${server}`);
 }
-for (const server of ["veridian", "svls", "zen-hdl"]) {
+for (const server of ["veridian", "svls"]) {
   const block = manifest.split(`[language_servers.${server}]`)[1]?.split("\n\n")[0] ?? "";
   if (!block.includes("opt_in_languages")) fail(`${server} must be opt-in`);
 }
@@ -73,25 +76,24 @@ if (!lib.includes("--lsp_enable_hover")) fail("Verible hover flag missing");
 if (!lib.includes(".rules.verible_lint")) fail("Verible rules config guard missing");
 ok("language server dispatch");
 
-if (!cargo.includes('name = "zen-verilog"')) fail("Cargo package name");
-if (!cargo.includes('name = "zen_verilog"')) fail("Cargo library name");
+if (!cargo.includes('name = "one-hdl"')) fail("Cargo package name");
+if (!cargo.includes('name = "one_hdl"')) fail("Cargo library name");
 if (!manifest.includes("[[capabilities]]")) fail("download capability missing");
 ok("cargo and manifest metadata");
 
 const git = (...args) => execFileSync("git", args, {cwd: root, encoding: "utf8"}).trim();
-if (!existsSync(join(root, "crates/bsv-lsp/src/main.rs"))) fail("missing BSV server");
+if (!existsSync(join(root, "core/crates/one-hdl-lsp/src/main.rs"))) fail("initialize the core submodule");
 const grammar = manifest.split("[grammars.bsv]")[1]?.split("\n\n")[0] ?? "";
-const pin = grammar.match(/^commit = "([a-f0-9]{40})"$/m)?.[1];
-const folder = "crates/bsv-grammar";
-if (!pin || !grammar.includes(`path = "${folder}"`) ||
-    !grammar.includes('repository = "https://github.com/Chaleyu/zed-one-verilog"')) {
-  fail("BSV grammar must point to a pinned commit in this workspace");
-} else if (git("diff", "--name-only", pin, "--", folder + "/src", folder + "/grammar.js")) {
-  fail("BSV grammar changed. Commit the parser and update the grammar pin in extension.toml.");
+const pin = git("-C", "core", "rev-parse", "HEAD");
+if (!grammar.includes(`commit = "${pin}"`) || !grammar.includes('path = "crates/bsv-grammar"') ||
+    !grammar.includes('repository = "https://github.com/Chaleyu/one-hdl-core"')) {
+  fail("BSV grammar must use the shared core revision");
 }
+const structural = manifest.split("[language_servers.one-hdl]")[1]?.split("\n\n")[0];
+if (!structural || structural.includes("opt_in_languages")) fail("shared HDL server must be enabled");
 if (!manifest.includes("[language_servers.bsv]") || !lib.includes('.which("bsv-lsp")')) fail("BSV server dispatch");
 
-if (!lib.includes('.which("zen-hdl-lsp")')) fail("Zen HDL server dispatch");
+if (!lib.includes('.which("one-hdl-lsp")')) fail("One HDL server dispatch");
 
 if (process.exitCode) {
   console.error("verification failed");

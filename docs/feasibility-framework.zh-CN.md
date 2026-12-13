@@ -1,16 +1,16 @@
-# zen-verilog 可行性框架
+# one-hdl 可行性框架
 
-> 基线：one-verilog 0.1.0、zed-verilog-extension 0.0.19、Zed 1.30.2、`zed_extension_api` 0.7.0。
+> 基线：one-hdl 0.1.0、zed-verilog-extension 0.0.19、Zed 1.30.2、`zed_extension_api` 0.7.0。
 > 性质：可行性研究，不包含实现。所有结论都以“当前 Zed 扩展模型”为边界；Zed 上游若新增 UI/命令 API，结论需要重评。
 > **范围：只含 Verilog / SystemVerilog；VHDL 支持（VHDL-LS、VHDL formatter、VHDL 工程模型、VHDL 校验/仿真后端）已剔除。**
 > 更新：后续已为 BSV、VHDL、Tcl、XDC 增加 grammar 级识别与高亮（仅编辑层；无专用 LSP/片段/格式化）。本文的“不含 VHDL”指完整工程能力，不指高亮。
-> 归档说明：本文是 2026-12-02 可行性阶段文档；当前 zen-verilog 已实现 Verilog/SV 的语法、snippets、LSP 与格式化，实现说明见根 README。
+> 归档说明：本文是 2026-12-02 可行性阶段文档；当前 one-hdl 已实现 Verilog/SV 的语法、snippets、LSP 与格式化，实现说明见根 README。
 
 ## 0. 结论摘要
 
 ### 0.1 三句话
 
-1. **纯 Zed 扩展无法 1:1 复刻 one-verilog。** 不是工作量问题，而是宿主能力缺失：Zed 扩展不能注册命令面板项、不能创建 TreeView/Webview/Panel、不能贡献设置 schema/快捷键/右键菜单，也不能直接写文件或操作剪贴板。
+1. **纯 Zed 扩展无法 1:1 复刻 one-hdl。** 不是工作量问题，而是宿主能力缺失：Zed 扩展不能注册命令面板项、不能创建 TreeView/Webview/Panel、不能贡献设置 schema/快捷键/右键菜单，也不能直接写文件或操作剪贴板。
 2. **“薄扩展 + Node LSP/CLI 伴随进程”可以把大部分功能做出来。** 语言、语法、snippets、LSP、格式化、语言任务可以原生落地；工程索引、例化、校验、UCF/Vivado、波形/SVA 可通过伴随进程补齐。
 3. **产品目标必须从“1:1 移植”改成“分层等价”。** 建议先做 1–2 周 M0 技术验证；确认接受“task modal / code action / 外部窗口”这些交互差异后，再投入 Tier 1–4。
 
@@ -22,7 +22,7 @@
 | 原生或 Zed 机制重构后等价 | 约 15% 命令面 | 例如重启语言服务、打开日志、打开工程目录 |
 | 存在可行实现路径（含伴随进程） | 约 92% 命令面 | 57/62；但不等于交互等价 |
 | 功能可实现（接受降级） | 约 80%–90% | 仅按 Verilog/SV 范围计；VHDL 已剔除 |
-| 与 one-verilog 交互等价（估计） | 约 30%–40% | 主要在编辑、导航、诊断、格式化；层级树/波形面板/命令面板不可等价 |
+| 与 one-hdl 交互等价（估计） | 约 30%–40% | 主要在编辑、导航、诊断、格式化；层级树/波形面板/命令面板不可等价 |
 | 1:1 UI 与工作流 | 0% | 需要 Zed 上游新增扩展 API，或改为独立应用 |
 
 > 62 个命令中：A 类 3 个、B 类 6 个、C 类 48 个、D 类 5 个（见 `command-feasibility.csv`）。C 类“有路径”不等于“体验相同”，大量 C 类只能通过终端任务或 code action 完成。以上覆盖度均按 zen 范围（Verilog/SV）统计。
@@ -33,24 +33,24 @@
 
 ```text
 Zed
-├── zen-verilog extension (Rust/WASM, 薄层)
+├── one-hdl extension (Rust/WASM, 薄层)
 │   ├── languages/ grammars/ queries/ snippets/  (声明式)
 │   ├── language_servers: verible / slang (可选)
 │   ├── languages/<lang>/tasks.json (语言任务模板)
-│   └── 启动 zen-verilog-lsp / zen-verilog CLI
-├── zen-verilog-lsp (Node/TS, 随扩展分发)
-│   ├── 项目索引与跨文件语义（复用 one-verilog core）
+│   └── 启动 one-hdl-lsp / one-hdl CLI
+├── one-hdl-lsp (Node/TS, 随扩展分发)
+│   ├── 项目索引与跨文件语义（复用 one-hdl core）
 │   ├── 诊断聚合、code action、range formatting
 │   ├── 例化/testbench/UCF 的 WorkspaceEdit
 │   └── Tcl/XDC/SDC completion + hover
-├── zen-verilog CLI (Node/TS)
+├── one-hdl CLI (Node/TS)
 │   ├── hierarchy / xpr / audit / compile db
 │   ├── waveform/SVA 导出、pin check、doctor/install
 │   └── 写 .zed/tasks.json、生成文件
 └── optional: MCP context server（给 Zed Agent 提供工程上下文）
 ```
 
-为什么是 Node：one-verilog 的核心模块大多不依赖 `vscode`（见 §2.3）；Zed 扩展 API 提供 `node_binary_path` 与 `npm_install_package`，可把 TS 核心打包成 LSP/CLI，避免为每个平台编译原生二进制。
+为什么是 Node：one-hdl 的核心模块大多不依赖 `vscode`（见 §2.3）；Zed 扩展 API 提供 `node_binary_path` 与 `npm_install_package`，可把 TS 核心打包成 LSP/CLI，避免为每个平台编译原生二进制。
 
 ---
 
@@ -75,7 +75,7 @@ Zed
 | **G1 能力存在** | Zed 是否有对应 API/manifest 字段/LSP 机制？ | 直接 L0；只能改产品形态或推动上游 |
 | **G2 交互闭环** | 用户能否不离开 Zed 完成“触发 → 预览 → 应用 → 撤销”？ | 降为 L1/L2；体验显著降级 |
 | **G3 行为契约** | 取消、超时、版本变化、原子写、多根隔离、信任模式能否保持？ | 功能“有”但不可用于生产；需要额外测试与重构 |
-| **G4 经济性** | 能复用多少 one-verilog 核心？维护面多大？ | 成本过高，建议缩小范围或放弃 |
+| **G4 经济性** | 能复用多少 one-hdl 核心？维护面多大？ | 成本过高，建议缩小范围或放弃 |
 
 ### 1.3 判定等级
 
@@ -97,7 +97,7 @@ Zed
 
 ---
 
-## 2. one-verilog 功能面
+## 2. one-hdl 功能面
 
 ### 2.1 量化画像
 
@@ -160,7 +160,7 @@ Zed
 | `src/features` | 9,322 | 大量 | 低复用：控制器/视图/命令/Webview 全部重写 |
 | 测试 | 30,996 | — | 纯逻辑测试可迁移；Extension Host 测试需重写 |
 
-> 关键结论：**非 UI 核心约 4.5–5 万行基本不依赖 `vscode`**，可以抽成 `zen-verilog-core` 供 Node LSP/CLI 复用。真正昂贵的是 `src/features` 的宿主适配、Webview 和 31k 行测试。
+> 关键结论：**非 UI 核心约 4.5–5 万行基本不依赖 `vscode`**，可以抽成 `one-hdl-core` 供 Node LSP/CLI 复用。真正昂贵的是 `src/features` 的宿主适配、Webview 和 31k 行测试。
 
 ---
 
@@ -168,7 +168,7 @@ Zed
 
 ### 3.1 能做
 
-| 能力 | Zed 机制 | 对 one-verilog 的意义 |
+| 能力 | Zed 机制 | 对 one-hdl 的意义 |
 |---|---|---|
 | 语言/语法/高亮/括号/缩进/outline | `languages/<lang>/config.toml` + `[grammars.*]` + `*.scm` | 双语言基础编辑可原生落地 |
 | Snippets | `snippets = ["./snippets/verilog.json", ...]`，VS Code 风格 JSON | 3 组片段可直接迁移 |
@@ -179,7 +179,7 @@ Zed
 | 自定义 LSP | 扩展声明服务器，命令可为 Node/原生二进制 | 可实现 code action、诊断聚合、range format、Tcl 补全 |
 | Slash command | `[slash_commands.*]` + `run_slash_command` | 可在 Agent 面板跑 CLI、输出文本；不是编辑器命令 |
 | MCP context server | `[context_servers.*]` + `context_server_command` | 可替代 Copilot LM tool，向 Zed Agent 提供工程上下文 |
-| DAP | `[debug_adapters.*]` + `get_dap_binary` 等 | 可选：仿真调试；one-verilog 本身没有 DAP |
+| DAP | `[debug_adapters.*]` + `get_dap_binary` 等 | 可选：仿真调试；one-hdl 本身没有 DAP |
 | 主题/图标 | themes/icon_themes | 非重点 |
 
 ### 3.2 不能做（硬边界）
@@ -220,7 +220,7 @@ Zed
 
 ## 4. 逐域可行性矩阵
 
-> “覆盖”指功能结果可达比例；“交互”指与 one-verilog 的操作/反馈等价程度。两者不可混为一谈。
+> “覆盖”指功能结果可达比例；“交互”指与 one-hdl 的操作/反馈等价程度。两者不可混为一谈。
 
 | 功能域 | 覆盖 | 交互 | 结论 | 主要机制 | 估算 |
 |---|---:|---:|---|---|---|
@@ -257,7 +257,7 @@ Zed
 
 ### 5.1 编辑、语法、snippets：最稳的一块
 
-- Zed 的 `languages/<lang>/config.toml` 支持 `path_suffixes`、`line_comments`、`brackets`、`tab_size`、`hard_tabs`、`autoclose_before`、`word_characters` 等；one-verilog 的 language-configuration 可以逐项映射。
+- Zed 的 `languages/<lang>/config.toml` 支持 `path_suffixes`、`line_comments`、`brackets`、`tab_size`、`hard_tabs`、`autoclose_before`、`word_characters` 等；one-hdl 的 language-configuration 可以逐项映射。
 - 高亮从 TextMate 改为 Tree-sitter queries，不能原样复用 `.tmLanguage.json`；需要为 Verilog/SV 写 `highlights.scm`、`brackets.scm`、`indents.scm`、`outline.scm`。上游 `zed-verilog-extension` 已有可用基线。
 - snippets 是 VS Code 风格 JSON，可直接迁移；Zed 只使用第一个 prefix，且只支持 JSON，不支持 VS Code 的 `scope` 字段。需要在发布前做格式校验。
 - 结论：**A 类，1–2 周**；主要成本在 Verilog/SV 的 query 调优，不在逻辑。
@@ -271,13 +271,13 @@ Zed 可直接把 Verible 作为语言服务器启动；Verible LS 本身声明�
 - `textDocument/codeAction`、`rename`、`diagnostic`（pull 模型）
 - 可选 `hover`（受 flag 控制）
 
-因此 **Verilog/SV 的全文/选区格式化不需要自己写 formatter**，直接 `formatter = "language_server"` 即可；这比 one-verilog 自建 Verible 适配层更简单。差异在行为契约：BOM/EOL 保留、空输出拒绝、选区外改动拒绝、超时/取消/版本变化保护，需要在 Zed 侧验证或由自定义 LSP 补。
+因此 **Verilog/SV 的全文/选区格式化不需要自己写 formatter**，直接 `formatter = "language_server"` 即可；这比 one-hdl 自建 Verible 适配层更简单。差异在行为契约：BOM/EOL 保留、空输出拒绝、选区外改动拒绝、超时/取消/版本变化保护，需要在 Zed 侧验证或由自定义 LSP 补。
 
 VHDL 已不在本方案范围，因此只需要保留 Verible 这一条格式化路径。结论：**Verilog/SV 格式化 B**。
 
 ### 5.3 工程索引：数据层可复用，树不可复用
 
-one-verilog 的 `src/project` 24 个文件、0 个 `vscode` 直接导入，包含 filelist、`.f` 嵌套、Verible CST、Vivado 模型、层次/影响分析。这些可以抽成 Node 库，由 CLI/LSP 调用；VHDL 模型不迁移。
+one-hdl 的 `src/project` 24 个文件、0 个 `vscode` 直接导入，包含 filelist、`.f` 嵌套、Verible CST、Vivado 模型、层次/影响分析。这些可以抽成 Node 库，由 CLI/LSP 调用；VHDL 模型不迁移。
 
 但 Zed 扩展 WASM 的 `Worktree` 只有 `read_text_file`、`which`、`shell_env`、`root_path`，没有目录枚举、写入、监听。所以：
 
@@ -289,7 +289,7 @@ one-verilog 的 `src/project` 24 个文件、0 个 `vscode` 直接导入，包�
 
 ### 5.4 生成与插入：code action 是唯一编辑器内路径
 
-one-verilog 的 Generate/Copy/Insert 依赖：命令面板、Quick Pick、Untitled 预览、剪贴板、WorkspaceEdit、目标编辑器版本/选区捕获。Zed 中：
+one-hdl 的 Generate/Copy/Insert 依赖：命令面板、Quick Pick、Untitled 预览、剪贴板、WorkspaceEdit、目标编辑器版本/选区捕获。Zed 中：
 
 - 命令面板 → task modal / code action / slash command；
 - Quick Pick → 无等价；只能 code action 列表、task 参数或 CLI 交互；
@@ -304,7 +304,7 @@ one-verilog 的 Generate/Copy/Insert 依赖：命令面板、Quick Pick、Untitl
 
 ### 5.5 波形与 SVA：Webview 是硬阻塞
 
-one-verilog 的波形不是“生成一张图”，而是：底部 Panel/编辑器 Webview、活动文档绑定、live 重绘、主题跟随、SVG/PNG 导出、复制图像、SVA 面板联动。Zed 扩展没有 Webview/Panel API，也没有 canvas。
+one-hdl 的波形不是“生成一张图”，而是：底部 Panel/编辑器 Webview、活动文档绑定、live 重绘、主题跟随、SVG/PNG 导出、复制图像、SVA 面板联动。Zed 扩展没有 Webview/Panel API，也没有 canvas。
 
 可做的替代：
 
@@ -320,12 +320,12 @@ one-verilog 的波形不是“生成一张图”，而是：底部 Panel/编辑�
 
 ### 5.6 校验：一个聚合 LSP 比十个任务更合适
 
-one-verilog 的 10 个校验后端中，VHDL 的 xvhdl/vcom/ghdl 已剔除，zen 范围保留 7 个：verible-syntax、verible-lint、xvlog、vlog、iverilog、verilator、slang。它们本身都是 CLI 形态；其中 Verible/slang 另有 LSP 可用于诊断。Zed 的 Problems 面板只显示 LSP 诊断，任务终端输出不会进入 Problems。
+one-hdl 的 10 个校验后端中，VHDL 的 xvhdl/vcom/ghdl 已剔除，zen 范围保留 7 个：verible-syntax、verible-lint、xvlog、vlog、iverilog、verilator、slang。它们本身都是 CLI 形态；其中 Verible/slang 另有 LSP 可用于诊断。Zed 的 Problems 面板只显示 LSP 诊断，任务终端输出不会进入 Problems。
 
 因此两条路：
 
 1. **任务化**：`languages/<lang>/tasks.json` 提供 “Run iverilog” 等任务，输出在终端；用户自己看。实现快，但无 Problems、无跨文件聚合、无 baseline。
-2. **自定义 LSP 聚合**：一个 `zen-verilog-lsp` 读取工程编译计划，依次/并发跑后端，把结果 `publishDiagnostics`；支持 code action、报告、baseline。工作量大，但体验接近 one-verilog。
+2. **自定义 LSP 聚合**：一个 `one-hdl-lsp` 读取工程编译计划，依次/并发跑后端，把结果 `publishDiagnostics`；支持 code action、报告、baseline。工作量大，但体验接近 one-hdl。
 
 推荐 Tier 2 用任务化，Tier 3 再升级为聚合 LSP。
 
@@ -335,7 +335,7 @@ one-verilog 的 10 个校验后端中，VHDL 的 xvhdl/vcom/ghdl 已剔除，zen
 
 这些功能本质是“解析文件 + 调 Vivado/外部工具 + 生成报告/文件”，不依赖编辑器 UI。Zed 侧只需要：
 
-- 语言任务（`zen-verilog vivado audit`、`zen-verilog ucf2xdc`、`zen-verilog pincheck`）；
+- 语言任务（`one-hdl vivado audit`、`one-hdl ucf2xdc`、`one-hdl pincheck`）；
 - 生成 Markdown/JSON/XDC/XLSX 文件，`zed` 打开；
 - 自定义 LSP 仅在需要 hover/completion（Tcl 帮助）或 code action（修复）时介入。
 
@@ -345,9 +345,9 @@ one-verilog 的 10 个校验后端中，VHDL 的 xvhdl/vcom/ghdl 已剔除，zen
 
 ### 5.8 AI 工程上下文：MCP 替代 Copilot LM tool
 
-one-verilog 注册 `vscode.lm` 的只读工具 `one_verilog_project_context`。Zed 没有 `vscode.lm`，但有 MCP context server 和 Agent 工具。
+one-hdl 注册 `vscode.lm` 的只读工具 `one_hdl_project_context`。Zed 没有 `vscode.lm`，但有 MCP context server 和 Agent 工具。
 
-可以把 `zen-verilog-lsp`/CLI 的工程模型封装成 MCP server，暴露 `get_project_context`、`get_hierarchy`、`get_compile_plan` 等只读工具。体验从 “Copilot Chat #projectContext” 变成 “Zed Agent 调用 MCP 工具”，不是 1:1，但功能等价。
+可以把 `one-hdl-lsp`/CLI 的工程模型封装成 MCP server，暴露 `get_project_context`、`get_hierarchy`、`get_compile_plan` 等只读工具。体验从 “Copilot Chat #projectContext” 变成 “Zed Agent 调用 MCP 工具”，不是 1:1，但功能等价。
 
 结论：**B 类，约 1 周**。
 
@@ -361,7 +361,7 @@ one-verilog 注册 `vscode.lm` 的只读工具 `one_verilog_project_context`。Z
 |---|---|---|---:|---|---|---|
 | **A 纯扩展** | Rust/WASM + 语言/LSP/snippets/任务 | 编辑核心 | 高 | 低 | 低 | 只做“Zed 原生 HDL 编辑” |
 | **B 扩展 + CLI/任务** | A + Node CLI + 语言 tasks.json | 编辑 + 批量工程操作 | 中 | 中 | 中 | 可用的工程工作流 |
-| **C 扩展 + 自定义 LSP** | B + Node LSP（code action/诊断/格式化/Tcl） | 编辑 + 工程智能 + 校验 | 中高 | 高 | 高 | 接近 one-verilog 的日常体验 |
+| **C 扩展 + 自定义 LSP** | B + Node LSP（code action/诊断/格式化/Tcl） | 编辑 + 工程智能 + 校验 | 中高 | 高 | 高 | 接近 one-hdl 的日常体验 |
 | **D 扩展 + 独立应用** | C + 桌面/浏览器 UI（波形、树、帮助） | 可做到 1:1 UI | 高 | 最高 | 最高 | 必须 1:1 时的唯一现实路径 |
 | **E 上游 API + 扩展** | 推动 Zed 新增 commands/views/webview/settings API | 理论 1:1 | 高 | 取决于上游 | 中 | 长期、社区贡献路线 |
 
@@ -374,17 +374,17 @@ one-verilog 注册 `vscode.lm` 的只读工具 `one_verilog_project_context`。Z
 
 ### 6.3 复用策略
 
-1. 从 one-verilog 抽出 `packages/core`：`project`、`generation`、`validation`、`pincheck`、`sva`、`constraints`、`refactor`、`tools`、`core`；去掉 `vscode` 依赖，保留 Node API。
+1. 从 one-hdl 抽出 `packages/core`：`project`、`generation`、`validation`、`pincheck`、`sva`、`constraints`、`refactor`、`tools`、`core`；去掉 `vscode` 依赖，保留 Node API。
 2. `features` 层不迁移：它是 VS Code 命令/视图/Quick Pick/Webview 的编排层，按 Zed 的 task/LSP/slash 重写。
 3. `waveform` 的解析/模型可复用；Host/Webview 重写为 SVG/PNG 导出 + 外部查看器。
-4. 用一个 `zen-verilog-lsp` Node 进程同时承载 code action/诊断/range format，用 `node_binary_path` 启动；用 esbuild 打包，避免运行时 npm 安装。**M0 必须先验证扩展工作目录/资源路径是否可定位到打包的 JS；不可靠时改为首次下载到扩展工作目录。**
-5. 用 `zen-verilog` CLI 承载批处理；通过 `languages/<lang>/tasks.json` 暴露常用命令。
-6. 与 one-verilog 共享 core 版本，避免 fork 两套解析器；VS Code 扩展继续作为上游消费者。
+4. 用一个 `one-hdl-lsp` Node 进程同时承载 code action/诊断/range format，用 `node_binary_path` 启动；用 esbuild 打包，避免运行时 npm 安装。**M0 必须先验证扩展工作目录/资源路径是否可定位到打包的 JS；不可靠时改为首次下载到扩展工作目录。**
+5. 用 `one-hdl` CLI 承载批处理；通过 `languages/<lang>/tasks.json` 暴露常用命令。
+6. 与 one-hdl 共享 core 版本，避免 fork 两套解析器；VS Code 扩展继续作为上游消费者。
 
 ### 6.4 不建议的方案
 
 - **把 62 个命令逐个包装成 task**：任务模态会爆炸，用户找不到；应按“编辑/工程/校验/波形”分组，只暴露 8–12 个高频任务。
-- **把整个 one-verilog 塞进一个 Node LSP**：启动慢、职责过多、调试困难；应拆成“原生服务器 + 薄聚合 LSP”。
+- **把整个 one-hdl 塞进一个 Node LSP**：启动慢、职责过多、调试困难；应拆成“原生服务器 + 薄聚合 LSP”。
 - **在 WASM 里做文件扫描/写入**：API 不支持，且会绕过 Zed 的信任/能力模型。
 
 ---
@@ -432,7 +432,7 @@ one-verilog 注册 `vscode.lm` 的只读工具 `one_verilog_project_context`。Z
 | 多语言服务器重复诊断 | 中 | 中 | 默认只开 Verible 或 slang；文档给出 `language_servers` 配置 |
 | Windows 路径/Vivado 差异 | 高 | 中 | 分平台验收；CLI 用 argv 不拼 shell；路径空格/中文测试 |
 | 工具下载/供应链 | 中 | 高 | 固定版本 + SHA-256；manifest 精确 capabilities；用户可关 |
-| 双栈维护（one-verilog + zen-verilog） | 高 | 高 | 共享 core 包；Zed 只做适配层；CI 双端 |
+| 双栈维护（one-hdl + one-hdl） | 高 | 高 | 共享 core 包；Zed 只做适配层；CI 双端 |
 | 波形/SVA 第三方许可 | 中 | 中 | 核对 WaveDrom 等第三方许可证；随包分发 notices |
 
 ---
@@ -445,7 +445,7 @@ one-verilog 注册 `vscode.lm` 的只读工具 `one_verilog_project_context`。Z
 4. **目标平台？** macOS/Linux/Windows 的 Verible/Vivado 可用性差异很大。
 5. **是否接受“任务模态 + code action”替代命令面板/右键菜单？** 这是 C 类功能的主要入口。
 6. **是否接受用户手工配置 `settings.json`（lsp 路径/参数、formatter）？** 扩展不能贡献设置 schema。
-7. **是否需要兼容 one-verilog 的设置键/命令 ID？** 兼容会增加映射层；重新设计更干净。
+7. **是否需要兼容 one-hdl 的设置键/命令 ID？** 兼容会增加映射层；重新设计更干净。
 8. **维护预算？** 自定义 LSP + CLI + 双栈测试，至少需要 1 名长期维护者。
 
 ---

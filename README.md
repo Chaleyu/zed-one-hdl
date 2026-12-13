@@ -1,12 +1,17 @@
-# zen-verilog
+# One HDL for Zed
 
-Zen Verilog is a Zed extension for **Verilog**, **SystemVerilog**, **Bluespec SystemVerilog**,
+One HDL is a Zed extension for **Verilog**, **SystemVerilog**, **Bluespec SystemVerilog**,
 **VHDL**, **Tcl**, and **XDC**.
 
 It uses Tree-sitter for syntax highlighting across all six languages. Its Rust language
-servers support BSV editing and offer optional module navigation, instance generation,
+servers support BSV editing and offer module navigation, instance generation,
 and port completion for Verilog and SystemVerilog. Verible and Slang provide formatting
 and semantic analysis.
+
+Version 0.7.0 shares [One HDL Core](https://github.com/Chaleyu/one-hdl-core)
+with the VS Code extension. The Zed extension ID changes from `zen-verilog` to
+`one-hdl`. Disable the old extension and install the new one. If your language
+settings list servers explicitly, include `one-hdl` to use structural navigation.
 
 ## Features
 
@@ -20,9 +25,9 @@ and semantic analysis.
 | XDC: `.xdc` | Tcl grammar with XDC file association and highlighting |
 | Snippets | 14 Verilog, 14 SystemVerilog and 10 [Chisel snippets for Scala](#chisel-and-chipsel) |
 | Diagnostics | Verible, slang, and BSV syntax diagnostics |
-| Completion | slang-server and BSV LSP |
+| Completion | One HDL port names, slang-server and BSV LSP |
 | Hover | slang-server, Verible (`--lsp_enable_hover`), and BSV LSP |
-| Go to definition / references / document symbols | Verible and slang; BSV LSP supports definition and document symbols (no references) |
+| Go to definition / references / document symbols | One HDL module navigation, Verible and slang. BSV LSP supports definition and document symbols (no references) |
 | Formatting | Verible language server: full document and range formatting |
 | Format on save | Not forced by the extension; configure it in Zed settings |
 
@@ -33,15 +38,21 @@ and semantic analysis.
 - Zed (extension loading and LSP integration tested with 1.32.0 on macOS)
 - Rust via `rustup`
 - The `wasm32-wasip2` target: `rustup target add wasm32-wasip2`
-- `bsv-lsp` on `PATH` for BSV diagnostics, symbols, completion, hover, and definition
-  (build it from [`bsv-lsp`](crates/bsv-lsp); the extension reports `bsv-lsp not found in PATH`
-  if it is missing)
+- Node.js, Python 3.11+ and a C compiler for verification
+- `one-hdl-lsp` for Verilog/SystemVerilog and `bsv-lsp` for Bluespec on the PATH Zed inherits
 
-Clone with `git clone https://github.com/Chaleyu/zed-one-verilog.git`.
-The extension, BSV server and BSV grammar share the root Cargo workspace and lockfile.
-The release script builds the WASM extension and both native server binaries.
-Install the server with `cargo install --locked --path crates/bsv-lsp` and ensure Cargo's bin directory is on PATH.
-Verification requires Node.js, Python 3.11+ and a C compiler.
+Clone the extension and its pinned Rust workspace together. From an existing
+checkout, run `git submodule update --init core` after switching revisions.
+
+```sh
+git clone --recurse-submodules https://github.com/Chaleyu/zed-one-hdl.git
+cd zed-one-hdl
+cargo build --manifest-path core/Cargo.toml --locked --release --bins
+export PATH="$PWD/core/target/release:$PATH"
+```
+
+Start Zed with this PATH or configure the same location in its shell environment.
+The extension and core use separate Cargo lockfiles.
 
 ### Build
 
@@ -58,11 +69,7 @@ cargo xtask lint verilator demo/blink.v
 
 ### Updating the BSV parser
 
-Zed checks out the main repository at the commit in `[grammars.bsv]` and compiles
-`crates/bsv-grammar/src/parser.c`. After changing the grammar, regenerate the parser
-and commit the grammar sources first. Set the manifest pin to that commit in a
-second commit and push both together. Keep the pinned commit reachable when merging.
-The verification script needs the pinned revision in local Git history.
+The BSV grammar and the native language server come from the same revision of [One HDL Core](https://github.com/Chaleyu/one-hdl-core). Update the core submodule and the `[grammars.bsv]` commit together. Run `cargo xtask check` and `cargo xtask queries` before committing.
 
 When migrating an existing development installation, move the old generated
 `grammars/bsv` checkout and `grammars/bsv.wasm` aside before rebuilding in Zed.
@@ -85,13 +92,13 @@ normally takes care of this. If installation fails with
 shell startup file, restart Zed, and retry.
 
 If you build manually, the artifact is at
-`target/wasm32-wasip2/debug/zen_verilog.wasm` (or `release/` with `--release`).
+`target/wasm32-wasip2/debug/one_hdl.wasm` (or `release/` with `--release`).
 
 If you move the checkout and Zed reports missing snippets or a missing
 `extension.wasm`, check where the installed development extension points.
 Reinstall the dev extension from the new checkout to refresh the link.
 
-Install `bsv-lsp` and `zen-hdl-lsp` locally with the Cargo command above.
+Build the two native servers as shown above. The extension looks them up on PATH.
 The external Verilog servers are downloaded on first use when absent from `PATH`.
 Downloads go through GitHub and require the `download_file` capability declared in
 `extension.toml`; the default Zed capability settings allow it.
@@ -104,7 +111,7 @@ Downloads go through GitHub and require the `download_file` capability declared 
 | `slang` | Yes | Completion, hover, definitions, references, diagnostics |
 | `veridian` | Opt-in | Alternative SystemVerilog language server |
 | `svls` | Opt-in | Alternative SystemVerilog language server |
-| `zen-hdl` | Opt-in | Module navigation, instance generation, port completion, hierarchy and syntax diagnostics |
+| `one-hdl` | Yes | Module navigation, instance generation, port completion, hierarchy and syntax diagnostics |
 | `bsv` | Yes | BSV syntax diagnostics, document symbols, completion, hover, definition |
 
 Verible and slang are both enabled by default because they cover different gaps: Verible
@@ -129,16 +136,16 @@ Use `["verible"]` when you only need formatting/diagnostics, or `["slang"]` when
 need completion/hover. To enable an alternative server, name it explicitly:
 `["veridian", "..."]` or `["svls", "..."]`.
 
-## Zen HDL for Verilog and SystemVerilog
+## One HDL for Verilog and SystemVerilog
 
-Install both native binaries with `cargo install --locked --path crates/bsv-lsp`.
-Enable the local server in Zed settings, keeping the default servers for formatting and semantic analysis.
+Install both native binaries with `cargo install --locked --path core/crates/one-hdl-lsp`.
+Replace `zen-hdl` with `one-hdl` in existing language server lists and LSP settings. To prioritize it for structural navigation, use these settings.
 
 ```json
 {
   "languages": {
-    "Verilog": { "language_servers": ["zen-hdl", "..."] },
-    "SystemVerilog": { "language_servers": ["zen-hdl", "..."] }
+    "Verilog": { "language_servers": ["one-hdl", "..."] },
+    "SystemVerilog": { "language_servers": ["one-hdl", "..."] }
   }
 }
 ```
@@ -152,16 +159,16 @@ Type a dot in a connection list to complete unused named ports. On an empty
 instance such as `blink #(.WIDTH(8)) u_blink();`, the **Connect ports of u_blink**
 action fills only the empty parentheses.
 
-[hdl-core](crates/hdl-core) owns incremental parsing, UTF-16 positions, diagnostics
-and per-language indexes. [hdl-verilog](crates/hdl-verilog) extracts module structure
+[hdl-core](core/crates/hdl-core) owns incremental parsing, UTF-16 positions, diagnostics
+and per-language indexes. [hdl-verilog](core/crates/hdl-verilog) extracts module structure
 with tree-sitter-systemverilog 0.3.1, matching the Zed grammar revision.
-The two binaries share [the LSP backend](crates/bsv-lsp/src/lib.rs).
+The two binaries share [the LSP backend](core/crates/one-hdl-lsp/src/lib.rs).
 The unified binary also accepts BSV documents. The extension retains the existing
 `bsv-lsp` entry point for BSV.
 
 ### Project indexing
 
-Zen HDL indexes Verilog and SystemVerilog modules under the local workspace
+One HDL indexes Verilog and SystemVerilog modules under the local workspace
 folders sent by the editor. A root-level `files.f` selects project sources.
 Without it the server recursively discovers `.v`, `.vh`, `.vl`, `.sv` and `.svh`
 files, skipping hidden entries, symlinks and directories named `build`, `out`,
@@ -189,7 +196,7 @@ Restart the language server after changing initialization options.
 ```json
 {
   "lsp": {
-    "zen-hdl": {
+    "one-hdl": {
       "initialization_options": { "fileLists": ["rtl/design.f", "sim/tests.f"] }
     }
   }
@@ -212,18 +219,18 @@ duplicate diagnostics.
 
 ## BSV grammar and LSP
 
-BSV uses an independent Tree-sitter grammar in [`bsv-grammar`](crates/bsv-grammar), maintained from the official BSC
+BSV uses an independent Tree-sitter grammar in [`bsv-grammar`](core/crates/bsv-grammar), maintained from the official BSC
 language reference rather than a copied third-party query. The companion
-[`bsv-lsp`](crates/bsv-lsp) is a small syntax-aware server; it is not a compiler and does not
+[`bsv-lsp`](core/crates/one-hdl-lsp) is a small syntax-aware server; it is not a compiler and does not
 elaborate or simulate designs. Both BSV packages live under `crates/`.
 
 Verified in Zed 1.31.0: `.bsv` reports **Bluespec SystemVerilog**, highlighting is active,
 `bsv-lsp` starts from `PATH`, open-file symbols are returned, and a malformed buffer shows
 `Unexpected BSV syntax`. The server's completion, hover, and definition were also checked
-with a JSON-RPC smoke test (`python3 tests/smoke.py` in `crates/bsv-lsp`).
+with a JSON-RPC smoke test (`python3 tests/smoke.py` in `core/crates/one-hdl-lsp`).
 
 The grammar is a core-coverage MVP, not a complete implementation of all 299 official BNF
-rules. Add constructs with focused examples and parser tests; see `crates/bsv-grammar/README.md`.
+rules. Add constructs with focused examples and parser tests; see `core/crates/bsv-grammar/README.md`.
 ## Formatting
 
 Verible LS advertises both `textDocument/formatting` and `textDocument/rangeFormatting`,
@@ -263,7 +270,7 @@ through the normal completion menu; no custom command is required.
 ## Chisel and ChipSel
 
 Use the [Scala extension](https://github.com/scalameta/metals-zed) for Scala syntax
-and Metals. Zen Verilog adds snippets to [Scala buffers](https://zed.dev/docs/extensions/snippets)
+and Metals. One HDL adds snippets to [Scala buffers](https://zed.dev/docs/extensions/snippets)
 without registering a Scala grammar, file suffix or language server. These snippets
 insert Chisel 7 code in any Scala buffer. For ChipSel projects, use them only where
 the Chisel API is available.
@@ -341,7 +348,7 @@ for complementary snippets and the example workflow.
 
 ## Zed integration check
 
-The macOS integration check used Zed 1.32.0 with copies of the demo files and
+Before the rename, the macOS integration check used Zed 1.32.0 with copies of the demo files and
 `zen-hdl` as the only Verilog and SystemVerilog server in the test project.
 Zed registered all six HDL and constraint languages, kept Scala with the Scala
 extension, and indexed all three snippet files. The LSP trace showed document opens
@@ -359,11 +366,12 @@ Use Python 3.11+ for the query check. Missing non-BSV grammar checkouts are fetc
 node scripts/verify.mjs          # manifest, language configs, snippets, server dispatch
 python3 scripts/check-queries.py
 cargo test --locked --workspace
-cargo build --locked -p bsv-lsp
-python3 crates/bsv-lsp/tests/smoke.py
-python3 crates/bsv-lsp/tests/hdl_smoke.py
-python3 crates/bsv-lsp/tests/project_smoke.py
-python3 crates/bsv-lsp/tests/benchmark.py
+cargo build --manifest-path core/Cargo.toml --locked --bins
+python3 core/crates/one-hdl-lsp/tests/smoke.py
+python3 core/crates/one-hdl-lsp/tests/hdl_smoke.py
+python3 core/crates/one-hdl-lsp/tests/project_smoke.py
+python3 core/crates/one-hdl-lsp/tests/structure_smoke.py
+python3 core/crates/one-hdl-lsp/tests/benchmark.py
 cargo check --target wasm32-wasip2
 cargo build --release --target wasm32-wasip2
 ```
@@ -376,12 +384,12 @@ manifest, language configs, all three snippet files, and safe binary paths.
 Thanks to the contributors of
 [someone13574/zed-verilog-extension](https://github.com/someone13574/zed-verilog-extension)
 for the language server download code and the Verilog and SystemVerilog Tree-sitter
-queries adapted for Zen Verilog. Thanks also to the [one-verilog](../one-verilog)
+queries adapted for One HDL. Thanks also to the [One HDL for VS Code](https://github.com/Chaleyu/vscode-one-hdl)
 contributors for the Verilog and SystemVerilog snippets (MIT).
 
 ## License
 
-Zen Verilog is available under the [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE)
-license unless otherwise noted. The [BSV grammar](crates/bsv-grammar),
-[HDL core](crates/hdl-core), and [language server package](crates/bsv-lsp) use the MIT
+One HDL is available under the [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE)
+license unless otherwise noted. The [BSV grammar](core/crates/bsv-grammar),
+[HDL core](core/crates/hdl-core), and [language server package](core/crates/one-hdl-lsp) use the MIT
 license. See [COPYRIGHT](COPYRIGHT) and [NOTICE.md](NOTICE.md) for attribution details.
