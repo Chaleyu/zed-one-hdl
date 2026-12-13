@@ -95,3 +95,32 @@ Formatting is intentionally not forced by the extension; see the README for the 
 ## Shared core in 0.7.0
 
 The default `one-hdl` adapter resolves `one-hdl-lsp` on PATH. The native service and the BSV grammar live in the pinned core submodule. Zed retains its extension WASM, language queries and snippets. Slang and Verible continue to provide semantic analysis and formatting.
+
+## 0.8.2 host verification
+
+The WASM adapter and BSV grammar pin use Core `de606dc`. The standard LSP
+path reads each root's `files.f` or scans that root. Definitions, callers and
+port suggestions use the scoped structural index. The separate `OneHDL/project`
+report exposes sources, open versions, dependencies and ambiguity for clients
+that request it. Zed needs no custom request for navigation. Macro expansion
+and full elaboration still depend on Slang.
+
+On macOS arm64, Zed 1.32.0 loaded `one-hdl` from an isolated profile with
+copies of the demo files. With only Core for Verilog/SV, F12 on `blink` in
+`top.sv` opened `blink.v`. A document change raised a syntax diagnostic and
+a correction cleared it. The trace also contained a completion request.
+`bsv-lsp` initialized and opened `test.bsv` independently.
+
+With `one-hdl`, `slang` and `verible` enabled together, a broken module header
+in `top.sv` produced syntax diagnostics from all three. Restoring the file
+removed that syntax error. Verible still reported the original missing final
+newline, and Slang also reported an assignment conflict in the demo. Do not
+interpret the number of diagnostics as the number of distinct errors.
+The default combination is unchanged. Hover and the content of completion
+menus were not visually verified in this run. The test used a clean profile,
+leaving migration of an existing user's extension state untested.
+
+`cargo xtask check` exercises the v1 fixtures, nested lists, cycles, packages,
+include edges, open overlays and 100 comparisons against a cold index. The
+PATH check rejected a missing executable and an older version in separate
+temporary directories. Run `cargo xtask queries` for the language queries.

@@ -26,6 +26,11 @@ jobs:
       - run: cargo xtask queries
         if: runner.os == 'Linux'
       - run: cargo build --manifest-path core/Cargo.toml --locked --release --bins
+      - name: Verify server versions and protocols
+        shell: pwsh
+        run: |
+          $env:PATH = (Resolve-Path core/target/release).Path + [IO.Path]::PathSeparator + $env:PATH
+          node scripts/check-servers.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: one-hdl-${{ matrix.os }}

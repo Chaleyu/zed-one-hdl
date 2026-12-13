@@ -84,6 +84,7 @@ ok("cargo and manifest metadata");
 const git = (...args) => execFileSync("git", args, {cwd: root, encoding: "utf8"}).trim();
 if (!existsSync(join(root, "core/crates/one-hdl-lsp/src/main.rs"))) fail("initialize the core submodule");
 const grammar = manifest.split("[grammars.bsv]")[1]?.split("\n\n")[0] ?? "";
+if (!read("core/Cargo.toml").includes('version = "' + version + '"')) fail("Core version mismatch");
 const pin = git("-C", "core", "rev-parse", "HEAD");
 if (!grammar.includes(`commit = "${pin}"`) || !grammar.includes('path = "crates/bsv-grammar"') ||
     !grammar.includes('repository = "https://github.com/Chaleyu/one-hdl-core"')) {

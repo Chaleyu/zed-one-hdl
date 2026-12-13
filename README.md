@@ -8,7 +8,7 @@ servers support BSV editing and offer module navigation, instance generation,
 and port completion for Verilog and SystemVerilog. Verible and Slang provide formatting
 and semantic analysis.
 
-Version 0.7.0 shares [One HDL Core](https://github.com/Chaleyu/one-hdl-core)
+Version 0.8.2 shares [One HDL Core](https://github.com/Chaleyu/one-hdl-core)
 with the VS Code extension. The Zed extension ID changes from `zen-verilog` to
 `one-hdl`. Disable the old extension and install the new one. If your language
 settings list servers explicitly, include `one-hdl` to use structural navigation.
@@ -49,10 +49,16 @@ git clone --recurse-submodules https://github.com/Chaleyu/zed-one-hdl.git
 cd zed-one-hdl
 cargo build --manifest-path core/Cargo.toml --locked --release --bins
 export PATH="$PWD/core/target/release:$PATH"
+node scripts/check-servers.mjs
 ```
 
 Start Zed with this PATH or configure the same location in its shell environment.
-The extension and core use separate Cargo lockfiles.
+The extension and core use separate Cargo lockfiles. Run **One HDL: Verify
+server versions on PATH** in this checkout to check the paths inherited by a Zed
+task. Both commands must report 0.8.2. The check also requires structure and
+project protocol v1. If the paths are stale, put this build first on PATH and
+restart Zed. The check neither installs nor replaces any binaries. The WASM
+adapter itself uses Zed's executable lookup and cannot run this Node.js check.
 
 ### Build
 
@@ -138,7 +144,7 @@ need completion/hover. To enable an alternative server, name it explicitly:
 
 ## One HDL for Verilog and SystemVerilog
 
-Install both native binaries with `cargo install --locked --path core/crates/one-hdl-lsp`.
+Use the native binaries from [Quick start](#quick-start).
 Replace `zen-hdl` with `one-hdl` in existing language server lists and LSP settings. To prioritize it for structural navigation, use these settings.
 
 ```json
@@ -149,6 +155,11 @@ Replace `zen-hdl` with `one-hdl` in existing language server lists and LSP setti
   }
 }
 ```
+
+Core, Slang and Verible can all flag the same syntax error. To isolate the
+source of a diagnostic, temporarily set `language_servers` to `["one-hdl"]`
+for both languages. Restore the other servers to regain semantic diagnostics
+and formatting. See [host verification](docs/implementation.md#082-host-verification).
 
 Open this repository as a folder and open only [top.sv](demo/top.sv). Jump from
 the `blink` instance type to its definition in [blink.v](demo/blink.v), search for

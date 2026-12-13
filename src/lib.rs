@@ -82,14 +82,14 @@ impl zed::Extension for OneHDLExtension {
             "one-hdl" => Ok(zed::Command {
                 command: worktree
                     .which("one-hdl-lsp")
-                    .ok_or("one-hdl-lsp not found in PATH")?,
+                    .ok_or("one-hdl-lsp not found in PATH. Build the pinned One HDL core and add core/target/release to Zed’s PATH")?,
                 args: Vec::new(),
                 env: Vec::new(),
             }),
             "bsv" => Ok(zed::Command {
                 command: worktree
                     .which("bsv-lsp")
-                    .ok_or("bsv-lsp not found in PATH")?,
+                    .ok_or("bsv-lsp not found in PATH. Build the pinned One HDL core and add core/target/release to Zed’s PATH")?,
                 args: Vec::new(),
                 env: Vec::new(),
             }),

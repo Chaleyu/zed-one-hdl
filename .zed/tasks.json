@@ -1,5 +1,11 @@
 [
   {
+    "label": "One HDL: Verify server versions on PATH",
+    "command": "node",
+    "args": ["scripts/check-servers.mjs"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
     "label": "Chisel: Generate Counter.sv",
     "command": "scala-cli",
     "args": ["run", "demo/chisel/Counter.scala", "--server=false", "--", "--target-dir", "target/chisel"],

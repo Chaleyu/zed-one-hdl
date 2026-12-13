@@ -44,7 +44,13 @@ fn main() -> Result {
                     "--bins",
                 ],
             )?;
-            for test in ["smoke", "hdl_smoke", "project_smoke", "structure_smoke"] {
+            for test in [
+                "smoke",
+                "hdl_smoke",
+                "project_smoke",
+                "structure_smoke",
+                "graph_smoke",
+            ] {
                 run(
                     python,
                     &[&format!("core/crates/one-hdl-lsp/tests/{test}.py")],
