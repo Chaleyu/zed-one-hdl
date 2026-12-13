@@ -94,7 +94,7 @@ of editor annotations after a save is pending. The revision is local only.
 
 On 2026-12-13, Zed 1.32.0 on macOS arm64 ran the local WASM extension,
 Scala 0.2.5, Metals 1.6.9 and the server built from Core `8fb55d6`.
-The submodule and BSV grammar now both pin `a7ba293` for the regeneration test. The test used local grammar
+The regeneration test used `a7ba293` for the submodule and BSV grammar. The test used local grammar
 artifacts. A fresh grammar download requires publishing the Core commit.
 
 To repeat, copy each of `core/fixtures/spinalhdl` and `core/fixtures/chisel`
@@ -141,8 +141,11 @@ For the separate regeneration test, run
 in the two-project fixture. Record the three outputs using the
 [Core build example](../core/README.md#scala-hardware-in-vs-code-and-zed).
 Keep the original comments. Each project contains both `Top.scala` and
-`Counter.scala`. With One HDL in an isolated Zed profile, Go to
-Implementation completed these round trips (one-based lines):
+`Counter.scala`. We verified the same round trips with One HDL alone and
+after Metals 1.6.9 indexed and compiled both targets through Bloop 2.1.2.
+The cold import required retries while downloading SemanticDB. The later
+Core pin `c5110f0` passed the same 45 protocol queries per client profile.
+The table uses one-based lines.
 
 | Project | Scala | Generated RTL | Return |
 | --- | --- | --- | --- |
