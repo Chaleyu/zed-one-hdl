@@ -8,7 +8,7 @@ servers support BSV editing and offer module navigation, instance generation,
 and port completion for Verilog and SystemVerilog. Verible and Slang provide formatting
 and semantic analysis.
 
-Version 0.9.3 shares [One HDL Core](https://github.com/Chaleyu/one-hdl-core)
+Version 1.0.0 shares [One HDL Core](https://github.com/Chaleyu/one-hdl-core)
 with the VS Code extension. The Zed extension ID changes from `zen-verilog` to
 `one-hdl`. Disable the old extension and install the new one. If your language
 settings list servers explicitly, include `one-hdl` to use structural navigation.
@@ -30,6 +30,28 @@ settings list servers explicitly, include `one-hdl` to use structural navigation
 | Go to definition / references / document symbols | One HDL module navigation, Verible and slang. BSV LSP supports definition and document symbols (no references) |
 | Formatting | Verible language server: full document and range formatting |
 | Format on save | Not forced by the extension; configure it in Zed settings |
+
+## 1.0.0 pre-release
+
+Use the [tagged source](https://github.com/Chaleyu/zed-one-hdl/releases/tag/v1.0.0)
+with `git clone --branch v1.0.0 --recurse-submodules https://github.com/Chaleyu/zed-one-hdl.git`.
+The platform archives contain the two native servers, checksums and notices.
+Verify the companion SHA-256 file and extract into a versioned directory
+on PATH, or build both servers as below. Install this checkout as a Zed
+development extension. GitHub source ZIPs omit the pinned Core submodule.
+
+Keep the previous checkout and its server directory. To roll back, switch
+both together, run `node scripts/check-servers.mjs` in that checkout and
+restart Zed. If highlighting fails after switching, rebuild grammars from
+the pinned sources. If navigation fails, check both server versions on the
+PATH inherited by Zed. Verible and Slang are separate dependencies.
+
+The public ID and structural server key are `one-hdl`. The BSV server key
+is `bsv`. Version 1.x keeps these names and uses Core schema 1. Project
+impact is a read-only preview. Guarded cross-file edits and simulation
+orchestration remain VS Code features. The native matrix covers macOS
+arm64, Linux x64 glibc and Windows x64. Zed desktop verification is limited
+to macOS. Remote SSH and WSL are pending. No registry upload is implied.
 
 ## Quick start
 
@@ -55,7 +77,7 @@ node scripts/check-servers.mjs
 Start Zed with this PATH or configure the same location in its shell environment.
 The extension and core use separate Cargo lockfiles. Run **One HDL: Verify
 server versions on PATH** in this checkout to check the paths inherited by a Zed
-task. Both commands must report 0.9.3. The check also requires structure and
+task. Both commands must report 1.0.0. The check also requires structure and
 project protocol v1. If the paths are stale, put this build first on PATH and
 restart Zed. The check neither installs nor replaces any binaries. The WASM
 adapter itself uses Zed's executable lookup and cannot run this Node.js check.
@@ -230,7 +252,7 @@ References cover module types. Hierarchy follows syntactic instances without mac
 expansion, generate evaluation or elaboration. Overlapping servers can report
 duplicate diagnostics.
 
-## Project evidence in 0.9.3
+## Project evidence in 1.0.0
 
 Run `one-hdl-lsp --project rtl/leaf.sv` in the root to preview saved test
 impact. The checkout also supplies **One HDL: Preview saved test impact for

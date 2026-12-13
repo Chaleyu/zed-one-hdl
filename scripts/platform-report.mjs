@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -12,6 +12,7 @@ const bsv = process.platform === "win32" ? "bsv-lsp.exe" : "bsv-lsp";
 const file = "core/target/release/" + bsv;
 const probe = execFileSync(file, ["--version"], { encoding: "utf8", timeout: 5000 }).trim();
 assert.equal(probe, "bsv-lsp " + manifest.version);
+copyFileSync(file, dir + bsv);
 const report = {
   ...manifest,
   bsv: { file: bsv, probe, sha256: sha(file) },

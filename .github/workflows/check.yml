@@ -22,7 +22,9 @@ jobs:
         with:
           node-version: '22'
       - run: rustup target add wasm32-wasip2
+      - run: node scripts/verify.mjs
       - run: cargo xtask check
+      - run: cargo build --locked --release --target wasm32-wasip2
       - run: cargo xtask queries
         if: runner.os == 'Linux'
       - run: cargo build --manifest-path core/Cargo.toml --locked --release --bins
@@ -36,11 +38,48 @@ jobs:
         run: |
           python core/scripts/build.py target/platform
           node scripts/platform-report.mjs
+      - run: python core/scripts/archive.py target/platform zed-one-hdl
       - uses: actions/upload-artifact@v4
         with:
-          name: one-hdl-${{ matrix.os }}
+          name: zed-one-hdl-${{ matrix.os }}
           if-no-files-found: error
           path: |
-            target/platform/
-            core/target/release/bsv-lsp
-            core/target/release/bsv-lsp.exe
+            target/zed-one-hdl-*.tar.gz
+            target/zed-one-hdl-*.tar.gz.sha256
+
+  prerelease:
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: release
+      - name: Publish verified native servers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release
+          version=${GITHUB_REF_NAME#v}
+          for host in aarch64-apple-darwin x86_64-unknown-linux-gnu x86_64-pc-windows-msvc; do
+            asset="zed-one-hdl-$version-$host.tar.gz"
+            test "$(sha256sum "$asset")" = "$(cat "$asset.sha256")"
+          done
+          test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false \
+              --title "One HDL for Zed $GITHUB_REF_NAME" --notes "Native one-hdl-lsp and bsv-lsp companions for the Zed development extension. Use a recursive checkout of this tag for the extension source. See the README at this tag for installation and rollback. Remote SSH and WSL host validation is pending." ./*.tar.gz ./*.sha256
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$GITHUB_REF_NAME" > ../published.json
+          jq -e '.prerelease and (.draft | not) and (.assets | length == 6)' ../published.json
+          for file in *.tar.gz *.sha256; do
+            digest=$(sha256sum "$file" | cut -d ' ' -f 1)
+            jq -e --arg name "$file" --arg digest "sha256:$digest" \
+              'any(.assets[]; .name == $name and .state == "uploaded" and .digest == $digest)' ../published.json
+          done
